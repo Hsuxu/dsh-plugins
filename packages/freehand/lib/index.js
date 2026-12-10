@@ -60,6 +60,9 @@ export const Config = z.object({
   meterNote: z.boolean().default(true)
     .description('Append one [harness] meter line to the model-visible conversation each turn.')
     .volatile(),
+  meterStyle: z.union(['compact', 'wide']).default('compact')
+    .description('Shape of the meter strip above the composer: one line, or a line plus a context bar.')
+    .volatile(),
   dropAgentInstructions: z.boolean().default(true)
     .description('Drop AGENTS.md and other agent-instruction messages from steps entering the model.')
     .volatile(),
@@ -74,6 +77,15 @@ export const Config = z.object({
     .volatile(),
   currency: z.union(['USD', 'CNY']).default('USD')
     .description('Currency of the meter cost.')
+    .volatile(),
+  maxCostUsd: z.number().default(0)
+    .description('Session cost budget in the configured currency; above it the meter warns. 0 disables.')
+    .volatile(),
+  maxTurns: z.number().default(0)
+    .description('Turn budget for the Session; the meter shows turn N/max and warns at the limit. 0 disables.')
+    .volatile(),
+  contextWindowOverride: z.number().default(0)
+    .description('Context window the meter uses when the routed model does not declare one; 0 uses the routed value.')
     .volatile(),
 })
 
@@ -93,11 +105,15 @@ export function apply(ctx, config) {
     prompt: config.prompt.get(),
     showMeter: config.showMeter.get(),
     meterNote: config.meterNote.get(),
+    meterStyle: config.meterStyle.get(),
     dropAgentInstructions: config.dropAgentInstructions.get(),
     priceInput: config.priceInput.get(),
     priceCached: config.priceCached.get(),
     priceOutput: config.priceOutput.get(),
     currency: config.currency.get(),
+    maxCostUsd: config.maxCostUsd.get(),
+    maxTurns: config.maxTurns.get(),
+    contextWindowOverride: config.contextWindowOverride.get(),
   })
 
   /** Projection reader; undefined until the registration settles. */
@@ -155,12 +171,12 @@ export function apply(ctx, config) {
   function meterLine(session, turn, opts) {
     const state = stateOf(session)
     let contextTokens = state.inputTokens + state.outputTokens
-    let contextWindow
+    let contextWindow = opts.contextWindowOverride > 0 ? opts.contextWindowOverride : undefined
     try {
       const pressure = ctx.get('tokenMeter')?.contextPressure?.(session)
       if (pressure !== undefined && pressure !== null) {
         contextTokens = pressure.projectedTokens ?? pressure.pressureTokens ?? contextTokens
-        contextWindow = pressure.contextWindow
+        if (opts.contextWindowOverride === 0) contextWindow = pressure.contextWindow
       }
     } catch {
       // Measurement is advisory; a failure falls back to the folded totals.

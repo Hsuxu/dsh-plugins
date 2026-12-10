@@ -55,6 +55,13 @@ The prompt field's schema default is the built-in prompt itself, so the editor
 opens with the text the mode actually sends rather than an empty box; editing
 and saving replaces it whole, and clearing it falls back to the built-in prompt.
 
+The page also carries the meter shape (`compact` or `wide`, the latter adding a
+context-occupancy bar), a context-window override for routes that report no
+capacity, and two soft budgets: `maxCostUsd` and `maxTurns`. Crossing one turns
+the strip into a warning and appends `! over budget` or `! turn limit reached`
+to the model's meter line. Budgets warn instead of aborting the turn: a rejected
+step in DSH would swallow the user's message, so the model is asked to wrap up.
+
 ## Permissions
 
 - `sessionProjections` — registers the `freehand` unit (required).

@@ -45,6 +45,11 @@ FreeHand 模式是插件自有的按会话状态，而不是 agent preset：DSH 
 提示词字段的 schema 默认值就是内置提示词本身，因此编辑框打开时显示的就是模式实际发送的
 文本，而不是空框加占位符；修改并保存即整段替换，清空则回退到内置提示词。
 
+页面还提供读数条形态（`compact` 单行 / `wide` 多一条占比进度条）、供未声明容量的路由使用的
+上下文窗口覆盖值，以及两个软预算 `maxCostUsd` 与 `maxTurns`。超过任一预算时读数条转为警示色，
+并在给模型看的 `[harness]` 行末尾追加 `! over budget` 或 `! turn limit reached`。
+预算只提示、不硬中断：在 DSH 里拒绝一个步骤会让用户的消息无声消失，所以改为提醒模型收尾。
+
 ## 权限
 
 - `sessionProjections` — 注册 `freehand` 投影（必需）。

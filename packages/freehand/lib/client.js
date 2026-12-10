@@ -32,6 +32,9 @@ window.__ModuleLoader__.load({
         'meter.label': 'FreeHand',
         'meter.context': '上下文',
         'meter.turn': '第 {turn} 轮',
+        'meter.turnOf': '第 {turn}/{max} 轮',
+        'meter.warnBudget': '超出预算 {cost}',
+        'meter.warnTurns': '已达轮数上限',
         'meter.in': '入',
         'meter.out': '出',
         'meter.cached': '缓存',
@@ -48,8 +51,24 @@ window.__ModuleLoader__.load({
         'meterNoteHint': '每轮向对话追加一行 [harness] 读数。',
         'dropAgentInstructions': '丢弃 AGENTS.md',
         'dropAgentInstructionsHint': '不把 agent-instructions 消息送进模型。此开关只影响此后进入的步骤。',
+        'meterStyle': '读数条样式',
+        'meterStyleHint': '紧凑一行，或在下方额外显示一条上下文占比进度条。',
+        'compact': '紧凑',
+        'wide': '宽条',
         'priceInput': '输入单价',
         'priceInputHint': '每百万未缓存输入 token 的价格；全为 0 时隐藏成本。',
+        'priceCached': '缓存单价',
+        'priceCachedHint': '每百万缓存输入 token 的价格。',
+        'priceOutput': '输出单价',
+        'priceOutputHint': '每百万输出 token 的价格。',
+        'currency': '货币',
+        'currencyHint': '成本读数使用的货币符号。',
+        'maxCostUsd': '成本上限',
+        'maxCostUsdHint': '累计成本超过该值后，读数条与 [harness] 行给出提示；0 表示不限。',
+        'maxTurns': '轮数上限',
+        'maxTurnsHint': '会话达到该轮数后，读数条与 [harness] 行给出提示；0 表示不限。',
+        'contextWindowOverride': '上下文窗口',
+        'contextWindowOverrideHint': '模型未声明窗口时读数使用的值；0 表示使用路由声明的窗口。',
         'priceCached': '缓存单价',
         'priceCachedHint': '每百万缓存输入 token 的价格。',
         'priceOutput': '输出单价',
@@ -71,6 +90,9 @@ window.__ModuleLoader__.load({
         'meter.label': 'FreeHand',
         'meter.context': 'context',
         'meter.turn': 'turn {turn}',
+        'meter.turnOf': 'turn {turn}/{max}',
+        'meter.warnBudget': 'over budget {cost}',
+        'meter.warnTurns': 'turn limit reached',
         'meter.in': 'in',
         'meter.out': 'out',
         'meter.cached': 'cached',
@@ -87,12 +109,22 @@ window.__ModuleLoader__.load({
         'meterNoteHint': 'Append one [harness] meter line to the conversation each turn.',
         'dropAgentInstructions': 'Drop AGENTS.md',
         'dropAgentInstructionsHint': 'Keep agent-instruction messages out of model steps. Applies only to steps entering from now on.',
+        'meterStyle': 'Meter style',
+        'meterStyleHint': 'One compact line, or a line plus a context-occupancy bar below it.',
+        'compact': 'Compact',
+        'wide': 'Wide',
         'priceInput': 'Input price',
         'priceInputHint': 'Price per million uncached input tokens; all zeros hide cost.',
         'priceCached': 'Cached price',
         'priceCachedHint': 'Price per million cached input tokens.',
         'priceOutput': 'Output price',
         'priceOutputHint': 'Price per million output tokens.',
+        'maxCostUsd': 'Cost budget',
+        'maxCostUsdHint': 'The meter and the [harness] line warn once cumulative cost passes this value; 0 disables.',
+        'maxTurns': 'Turn budget',
+        'maxTurnsHint': 'The meter and the [harness] line warn once the Session reaches this many turns; 0 disables.',
+        'contextWindowOverride': 'Context window',
+        'contextWindowOverrideHint': 'Window the meter uses when the routed model does not declare one; 0 uses the routed value.',
         'currency': 'Currency',
         'currencyHint': 'Currency symbol the cost reading uses.',
         'save': 'Save',
@@ -112,7 +144,12 @@ window.__ModuleLoader__.load({
       '.freehand-page{display:flex;flex-direction:column;gap:12px;max-width:var(--dsh-settings-content-max-width,720px)}',
       '.freehand-page-title{margin:0;font-size:16px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}',
       '.freehand-page-desc{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-tertiary)}',
-      '.freehand-dock{box-sizing:border-box;width:100%;max-width:calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));margin:0 auto 6px;display:flex;align-items:center;gap:8px;padding:0 4px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}',
+      '.freehand-dock{box-sizing:border-box;width:100%;max-width:calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));margin:0 auto 6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 4px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}',
+      '.freehand-dock-head{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0}',
+      '.freehand-bar{flex:0 0 100%;height:3px;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover-solid);overflow:hidden}',
+      '.freehand-bar-fill{height:100%;border-radius:inherit;background:var(--dsw-alias-state-success-primary);transition:width .2s}',
+      '.freehand-dock[data-warn=true] .freehand-dock-meta{color:var(--dsw-alias-state-error-primary)}',
+      '.freehand-dock[data-warn=true] .freehand-bar-fill{background:var(--dsw-alias-state-error-primary)}',
       '.freehand-dock-badge{flex:none;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:4px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover-solid)}',
       '.freehand-dock-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}',
       '.freehand-dock-meta>span+span::before{content:" · ";color:var(--dsw-alias-label-quaternary,var(--dsw-alias-label-tertiary))}',
@@ -153,16 +190,16 @@ window.__ModuleLoader__.load({
      * Price one cumulative usage the same way the Host builds the model line.
      * @param {{ inputTokens: number, cachedTokens: number, outputTokens: number }} usage Cumulative usage.
      * @param {object} config Row Config values.
-     * @returns {{ symbol: string, text: string }|undefined} Rendered cost, absent when unpriced.
+     * @returns {{ symbol: string, text: string, value: number }|undefined} Rendered cost, absent when unpriced.
      */
     function formatCost(usage, config) {
       const input = Number(config.priceInput) || 0
       const cached = Number(config.priceCached) || 0
       const output = Number(config.priceOutput) || 0
       if (input === 0 && cached === 0 && output === 0) return undefined
-      const cost = (usage.inputTokens * input + usage.cachedTokens * cached + usage.outputTokens * output) / 1_000_000
+      const value = (usage.inputTokens * input + usage.cachedTokens * cached + usage.outputTokens * output) / 1_000_000
       const symbol = config.currency === 'CNY' ? '\u00A5' : '$'
-      return { symbol, text: cost > 0 && cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2) }
+      return { symbol, text: value > 0 && value < 0.01 ? value.toFixed(4) : value.toFixed(2), value }
     }
 
     /**
@@ -190,13 +227,15 @@ window.__ModuleLoader__.load({
       const config = readConfig(ctx)
       if (config.showMeter === false) return null
       const contextTokens = pressure?.projectedTokens ?? pressure?.pressureTokens
-      const window = pressure?.contextWindow
-      const percent = Number.isFinite(contextTokens) && Number.isFinite(window) && window > 0
-        ? '(' + Math.round((contextTokens / window) * 100) + '%)'
+        ?? (Number(value.inputTokens) || 0) + (Number(value.outputTokens) || 0)
+      const overrideWindow = Number(config.contextWindowOverride) || 0
+      const window = overrideWindow > 0 ? overrideWindow : pressure?.contextWindow
+      const ratio = Number.isFinite(contextTokens) && Number.isFinite(window) && window > 0
+        ? Math.min(1, Math.max(0, contextTokens / window))
         : undefined
       const context = Number.isFinite(contextTokens)
         ? t('meter.context') + ' ' + compactTokens(contextTokens)
-          + (Number.isFinite(window) && window > 0 ? '/' + compactTokens(window) + ' ' + percent : '')
+          + (ratio === undefined ? '' : '/' + compactTokens(window) + ' (' + Math.round(ratio * 100) + '%)')
         : undefined
       const tokens = t('meter.in') + ' ' + compactTokens(value.inputTokens)
         + ' (' + t('meter.cached') + ' ' + compactTokens(value.cachedTokens) + ') '
@@ -205,17 +244,37 @@ window.__ModuleLoader__.load({
       const elapsed = value.startedAt === null
         ? undefined
         : t('meter.elapsed', { minutes: Math.max(0, (Date.now() - value.startedAt) / 60_000).toFixed(1) })
-      const parts = [t('meter.turn', { turn: value.turns }), context, tokens,
-        cost === undefined ? undefined : cost.symbol + cost.text, elapsed]
-      return h('div', {
-        className: 'freehand-dock',
-        'data-freehand': 'meter',
-        title: t('meter.title'),
-        'aria-label': t('meter.title'),
-      },
+      const maxTurns = Number(config.maxTurns) || 0
+      const maxCost = Number(config.maxCostUsd) || 0
+      const overTurns = maxTurns > 0 && value.turns >= maxTurns
+      const overBudget = maxCost > 0 && cost !== undefined && cost.value > maxCost
+      const parts = [
+        maxTurns > 0 ? t('meter.turnOf', { turn: value.turns, max: maxTurns }) : t('meter.turn', { turn: value.turns }),
+        context,
+        tokens,
+        cost === undefined ? undefined : cost.symbol + cost.text,
+        overBudget ? t('meter.warnBudget', { cost: cost.symbol + cost.text }) : undefined,
+        overTurns ? t('meter.warnTurns') : undefined,
+        elapsed,
+      ]
+      const wide = config.meterStyle === 'wide'
+      const head = h('div', { className: 'freehand-dock-head' },
         h('span', { className: 'freehand-dock-badge', 'aria-hidden': 'true' }, t('meter.label')),
         h('span', { className: 'freehand-dock-meta' },
           parts.filter(part => part !== undefined).map((part, index) => h('span', { key: index }, part))))
+      const children = [head]
+      if (wide && ratio !== undefined) {
+        children.push(h('div', { className: 'freehand-bar', role: 'presentation' },
+          h('div', { className: 'freehand-bar-fill', style: { width: Math.round(ratio * 100) + '%' } })))
+      }
+      return h('div', {
+        className: 'freehand-dock',
+        'data-freehand': 'meter',
+        'data-style': wide ? 'wide' : 'compact',
+        'data-warn': overBudget || overTurns ? 'true' : 'false',
+        title: t('meter.title'),
+        'aria-label': t('meter.title'),
+      }, ...children)
     }
 
     /** One text field row. */
@@ -267,6 +326,21 @@ window.__ModuleLoader__.load({
         h('path', { d: 'M18 12v12', ...stroke }))
     }
 
+    /** One select row for an enumerated field. */
+    function selectField(props, t, name, values) {
+      return h('div', { className: 'freehand-field' },
+        h('label', { className: 'freehand-label', htmlFor: 'freehand-' + name }, t(name)),
+        h('select', {
+          id: 'freehand-' + name,
+          className: 'freehand-select',
+          value: values.includes(props.state[name].text) ? props.state[name].text : values[0],
+          disabled: !props.usable,
+          onChange: (event) => { props.edit(name, event.target.value) },
+        },
+          values.map(value => h('option', { key: value, value }, t(value)))),
+        h('p', { className: 'freehand-hint' }, t(name + 'Hint')))
+    }
+
     /** The Settings panel's FreeHand page. */
     function FreehandSettingsPage(props) {
       const { t } = props
@@ -302,9 +376,13 @@ window.__ModuleLoader__.load({
           switchRow(bound, t, 'showMeter'),
           switchRow(bound, t, 'meterNote'),
           switchRow(bound, t, 'dropAgentInstructions'),
+          selectField(bound, t, 'meterStyle', ['compact', 'wide']),
           textField(bound, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
           textField(bound, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
           textField(bound, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(bound, t, 'maxCostUsd', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(bound, t, 'maxTurns', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(bound, t, 'contextWindowOverride', { placeholder: '0', invalidLabel: t('saveFailed') }),
           h('div', { className: 'freehand-field' },
             h('label', { className: 'freehand-label', htmlFor: 'freehand-currency' }, t('currency')),
             h('select', {
@@ -338,6 +416,14 @@ window.__ModuleLoader__.load({
       format: (value) => typeof value === 'string' ? value : '',
       parse: (text) => ({ kind: 'set', value: text }),
     })
+    const intSpec = (field) => ({
+      field,
+      format: (value) => String(typeof value === 'number' ? value : 0),
+      parse: (text) => {
+        const value = Number(text.trim())
+        return Number.isInteger(value) && value >= 0 ? { kind: 'set', value } : undefined
+      },
+    })
 
     /**
      * Register dictionaries, styles, the meter strip, and the Settings page.
@@ -360,10 +446,14 @@ window.__ModuleLoader__.load({
         booleanSpec('showMeter'),
         booleanSpec('meterNote'),
         booleanSpec('dropAgentInstructions'),
+        textSpec('meterStyle'),
         priceSpec('priceInput'),
         priceSpec('priceCached'),
         priceSpec('priceOutput'),
         textSpec('currency'),
+        priceSpec('maxCostUsd'),
+        intSpec('maxTurns'),
+        intSpec('contextWindowOverride'),
       ])
       const store = form.bind(() => ({
         ...form.shell(),
@@ -371,10 +461,14 @@ window.__ModuleLoader__.load({
         showMeter: form.field('showMeter'),
         meterNote: form.field('meterNote'),
         dropAgentInstructions: form.field('dropAgentInstructions'),
+        meterStyle: form.field('meterStyle'),
         priceInput: form.field('priceInput'),
         priceCached: form.field('priceCached'),
         priceOutput: form.field('priceOutput'),
         currency: form.field('currency'),
+        maxCostUsd: form.field('maxCostUsd'),
+        maxTurns: form.field('maxTurns'),
+        contextWindowOverride: form.field('contextWindowOverride'),
       }))
       ctx.effect(() => () => form.dispose(), NS + ': config form')
 

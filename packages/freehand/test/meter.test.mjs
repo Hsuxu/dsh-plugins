@@ -62,3 +62,22 @@ test('formatMeterLine clamps an unusable turn and elapsed time', () => {
   assert.match(line, /^\[harness\] turn 1 \|/u)
   assert.match(line, /0\.0 min elapsed$/u)
 })
+
+test('a turn budget adds the limit to the turn counter and warns at it', () => {
+  const limited = normalizeOptions({ maxTurns: 10 })
+  assert.match(formatMeterLine(metrics, limited), /^\[harness\] turn 7\/10 \|/u)
+  assert.doesNotMatch(formatMeterLine(metrics, limited), /turn limit reached/u)
+
+  const atLimit = formatMeterLine({ ...metrics, turn: 10 }, limited)
+  assert.match(atLimit, /turn 10\/10 \|/u)
+  assert.match(atLimit, /\| ! turn limit reached \|/u)
+})
+
+test('a cost budget warns once the estimated cost passes it', () => {
+  const bounded = normalizeOptions({ priceInput: 1, priceCached: 0.1, priceOutput: 2, maxCostUsd: 0.1 })
+  const line = formatMeterLine(metrics, bounded)
+  assert.match(line, /\$0\.11 \| ! over budget \$0\.11\/\$0\.10 \|/u)
+
+  const loose = normalizeOptions({ priceInput: 1, priceCached: 0.1, priceOutput: 2, maxCostUsd: 1 })
+  assert.doesNotMatch(formatMeterLine(metrics, loose), /over budget/u)
+})

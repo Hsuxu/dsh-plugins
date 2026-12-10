@@ -64,11 +64,12 @@ export function formatCost(cost, currency) {
  * @param {number} metrics.cachedTokens Cumulative cache-read tokens.
  * @param {number} metrics.outputTokens Cumulative output tokens.
  * @param {number} metrics.elapsedMs Wall-clock time since the first turn started.
- * @param {{ priceInput: number, priceCached: number, priceOutput: number, currency: string }} options Normalized configuration.
+ * @param {object} options Normalized configuration.
  * @returns {string} The `[harness]` line, without a trailing newline.
  */
 export function formatMeterLine(metrics, options) {
   const turn = Number.isFinite(metrics?.turn) ? Math.max(1, Math.round(metrics.turn)) : 1
+  const maxTurns = Number.isFinite(options?.maxTurns) && options.maxTurns > 0 ? Math.floor(options.maxTurns) : 0
   const context = Number.isFinite(metrics?.contextWindow) && metrics.contextWindow > 0
     ? `context ${groupTokens(metrics.contextTokens)} / ${groupTokens(metrics.contextWindow)} tokens`
     : `context ${groupTokens(metrics?.contextTokens)} tokens`
@@ -77,8 +78,15 @@ export function formatMeterLine(metrics, options) {
     + ` out ${groupTokens(metrics?.outputTokens)}`
   const elapsedMs = Number.isFinite(metrics?.elapsedMs) ? Math.max(0, metrics.elapsedMs) : 0
   const elapsed = `${(elapsedMs / 60_000).toFixed(1)} min elapsed`
-  const parts = [`turn ${turn}`, context, tokens]
-  if (hasPricing(options)) parts.push(formatCost(computeCost(metrics, options), options.currency))
+  const parts = [maxTurns > 0 ? `turn ${turn}/${maxTurns}` : `turn ${turn}`, context, tokens]
+  if (hasPricing(options)) {
+    const cost = computeCost(metrics, options)
+    parts.push(formatCost(cost, options.currency))
+    if (options.maxCostUsd > 0 && cost > options.maxCostUsd) {
+      parts.push(`! over budget ${formatCost(cost, options.currency)}/${formatCost(options.maxCostUsd, options.currency)}`)
+    }
+  }
+  if (maxTurns > 0 && turn >= maxTurns) parts.push('! turn limit reached')
   parts.push(elapsed)
   return `[harness] ${parts.join(' | ')}`
 }

@@ -51,15 +51,20 @@ Then open Plugins, switch `dsh-freehand` on, and reload the page. Its page is
 | `prompt` | built-in prompt | Advanced only | The prompt the mode sends. The editor starts from the built-in text; clearing it falls back to the built-in prompt. |
 | `showMeter` | `true` | Optional | Show the context/token/cost/elapsed strip above the composer. |
 | `meterNote` | `true` | Optional | Append one `[harness]` meter line to the model-visible conversation each turn. |
+| `meterStyle` | `'compact'` | Optional | `compact` is one line; `wide` adds a context-occupancy bar under it. |
 | `dropAgentInstructions` | `true` | Optional | Keep `AGENTS.md` messages out of model steps. |
 | `priceInput` | `0` | Yes, to show cost | Uncached input price per million tokens; cost is hidden while all prices are 0. |
 | `priceCached` | `0` | Yes, to show cost | Cached input price per million tokens. |
 | `priceOutput` | `0` | Yes, to show cost | Output price per million tokens. |
 | `currency` | `'USD'` | With prices | `USD` or `CNY`; the meter renders `$` or `¥`. |
+| `maxCostUsd` | `0` | Optional | Warn once cumulative cost passes it; 0 disables. The meter turns into a warning and the `[harness]` line says `! over budget`. |
+| `maxTurns` | `0` | Optional | Warn once the Session reaches this many turns; 0 disables. The meter shows `turn N/max`. |
+| `contextWindowOverride` | `0` | When the route reports no window | Window the meter uses for occupancy; 0 uses the routed value. |
 
 The tool set is not configurable: the mode always keeps the single `bash` tool.
 Turning the mode itself on or off is a Session action (`/freehand`), not a
-setting.
+setting. Budgets warn rather than stop: DSH would otherwise swallow the user's
+message, so the model is told to wrap up instead.
 
 Fields are volatile: a save applies to the next turn without reloading the row.
 They can also be edited in the profile's `cordis.patch.yml`:

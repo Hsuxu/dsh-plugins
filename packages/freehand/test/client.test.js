@@ -208,12 +208,41 @@ test('the meter strip shows turn, context, tokens, elapsed, and hides zero cost'
   assert.equal(element.type, 'div')
   assert.equal(element.props['data-freehand'], 'meter')
   assert.equal(element.props.className, 'freehand-dock')
-  const parts = flatten(element.children[1].children).map(child => child.children[0])
+  const parts = flatten(element.children[0].children[1].children).map(child => child.children[0])
   assert.equal(parts[0], 'meter.turn:{"turn":3}')
   assert.equal(parts[1], 'meter.context 54.9k/131.1k (42%)')
   assert.equal(parts[2], 'meter.in 12.1k (meter.cached 10.0k) meter.out 1.2k')
   assert.match(parts[3], /^meter\.elapsed:\{"minutes":"6\.3"\}$/u)
   assert.equal(parts.length, 4)
+  assert.equal(element.props['data-style'], 'compact')
+  assert.equal(element.props['data-warn'], 'false')
+  assert.equal(element.children.length, 1)
+})
+
+test('the wide style adds a context bar and the budgets turn the strip into a warning', () => {
+  const exported = loadClient().factory(requireStub)
+  const { ctx } = createCtx({ meterStyle: 'wide', maxTurns: 3 })
+  exported.apply(ctx)
+  const element = exported.__internals.FreehandMeter(meterProps({ ctx }))
+
+  assert.equal(element.props['data-style'], 'wide')
+  assert.equal(element.props['data-warn'], 'true')
+  const parts = flatten(element.children[0].children[1].children).map(child => child.children[0])
+  assert.equal(parts[0], 'meter.turnOf:{"turn":3,"max":3}')
+  assert.equal(parts.at(-2), 'meter.warnTurns')
+  assert.equal(element.children[1].type, 'div')
+  assert.equal(element.children[1].props.className, 'freehand-bar')
+  assert.equal(element.children[1].children[0].props.style.width, '42%')
+})
+
+test('the context-window override replaces an unknown routed window', () => {
+  const exported = loadClient().factory(requireStub)
+  const { ctx } = createCtx({ contextWindowOverride: 65536 })
+  exported.apply(ctx)
+  const element = exported.__internals.FreehandMeter(meterProps({ ctx, pressure: { projectedTokens: 54_900 } }))
+  const parts = flatten(element.children[0].children[1].children).map(child => child.children[0])
+  // The pressure projection carries no window here, so the override supplies it.
+  assert.equal(parts[1], 'meter.context 54.9k/65.5k (84%)')
 })
 
 test('the meter strip prices tokens once the row configures prices', () => {
@@ -221,7 +250,7 @@ test('the meter strip prices tokens once the row configures prices', () => {
   const { ctx } = createCtx({ priceInput: 10, priceCached: 2, priceOutput: 30 })
   exported.apply(ctx)
   const element = exported.__internals.FreehandMeter(meterProps({ ctx }))
-  const parts = flatten(element.children[1].children).map(child => child.children[0])
+  const parts = flatten(element.children[0].children[1].children).map(child => child.children[0])
   // 12,100 × 10 + 10,000 × 2 + 1,200 × 30, all per million.
   assert.equal(parts[3], '$0.18')
 })
@@ -245,10 +274,14 @@ test('the Settings page renders its title and the eight fields, without a tool l
     showMeter: { text: 'on' },
     meterNote: { text: 'off' },
     dropAgentInstructions: { text: 'on' },
+    meterStyle: { text: 'compact' },
     priceInput: { text: '0' },
     priceCached: { text: '0' },
     priceOutput: { text: '0' },
     currency: { text: 'USD' },
+    maxCostUsd: { text: '0' },
+    maxTurns: { text: '0' },
+    contextWindowOverride: { text: '0' },
   }
   const props = {
     ...page.options.inject(),
@@ -269,9 +302,14 @@ test('the Settings page renders its title and the eight fields, without a tool l
   // The resolved Config value (the built-in prompt by default) is what the box shows.
   assert.equal(textarea.props.value, 'You are a coding agent.\nTool: bash.')
   assert.equal(typeof textarea.props.onChange, 'function')
-  // Three price fields; the tool list is not configurable.
-  assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 3)
+  // Six numeric fields (three prices, cost budget, turn budget, context window);
+  // the tool list is not configurable.
+  assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 6)
   assert.equal(form.children.filter(child => child.type === 'div' && child.children?.[0]?.type === 'div').length, 3)
+  const selects = form.children.filter(child => child.type === 'div' && child.children?.[1]?.type === 'select')
+  assert.equal(selects.length, 2)
+  assert.deepEqual(selects.map(child => child.children[1].props.id), ['freehand-meterStyle', 'freehand-currency'])
+  assert.deepEqual(flatten(selects[0].children[1].children).map(option => option.props.value), ['compact', 'wide'])
   assert.equal(pageElement.children.length, 3)
 })
 
@@ -279,7 +317,8 @@ test('both dictionaries describe the mode', () => {
   const { DICT } = loadClient().factory(requireStub).__internals
   for (const language of ['en', 'zh']) {
     assert.ok(DICT[language], 'missing dictionary for ' + language)
-    for (const key of ['pageTitle', 'pageDesc', 'prompt', 'showMeter', 'meterNote', 'dropAgentInstructions', 'currency', 'save']) {
+    for (const key of ['pageTitle', 'pageDesc', 'prompt', 'showMeter', 'meterNote', 'dropAgentInstructions',
+      'meterStyle', 'maxCostUsd', 'maxTurns', 'contextWindowOverride', 'currency', 'save']) {
       assert.equal(typeof DICT[language][key], 'string')
       assert.ok(DICT[language][key].length > 0)
     }

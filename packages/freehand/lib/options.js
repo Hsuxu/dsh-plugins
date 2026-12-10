@@ -12,11 +12,15 @@ export const DEFAULTS = Object.freeze({
   prompt: '',
   showMeter: true,
   meterNote: true,
+  meterStyle: 'compact',
   dropAgentInstructions: true,
   priceInput: 0,
   priceCached: 0,
   priceOutput: 0,
   currency: 'USD',
+  maxCostUsd: 0,
+  maxTurns: 0,
+  contextWindowOverride: 0,
 })
 
 /** Currencies the meter can render. */
@@ -30,6 +34,16 @@ const CURRENCIES = new Set(['USD', 'CNY'])
 function normalizePrice(value) {
   const price = typeof value === 'string' ? Number(value) : value
   return typeof price === 'number' && Number.isFinite(price) && price > 0 ? price : 0
+}
+
+/**
+ * Coerce a count or budget field: a finite, non-negative integer.
+ * @param {unknown} value Raw value.
+ * @returns {number} The normalized integer, or 0 when the value is unusable.
+ */
+function normalizeCount(value) {
+  const count = typeof value === 'string' ? Number(value) : value
+  return typeof count === 'number' && Number.isFinite(count) && count > 0 ? Math.floor(count) : 0
 }
 
 /**
@@ -48,11 +62,15 @@ export function normalizeOptions(raw) {
     prompt,
     showMeter: source.showMeter !== false,
     meterNote: source.meterNote !== false,
+    meterStyle: source.meterStyle === 'wide' ? 'wide' : 'compact',
     dropAgentInstructions: source.dropAgentInstructions !== false,
     priceInput: normalizePrice(source.priceInput),
     priceCached: normalizePrice(source.priceCached),
     priceOutput: normalizePrice(source.priceOutput),
     currency,
+    maxCostUsd: normalizePrice(source.maxCostUsd),
+    maxTurns: normalizeCount(source.maxTurns),
+    contextWindowOverride: normalizeCount(source.contextWindowOverride),
   })
 }
 

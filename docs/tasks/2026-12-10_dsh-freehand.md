@@ -46,6 +46,18 @@ DSH 0.2.2-rc.5 的关键约束（已核实源码）：
 - 文档同步：README/README.zh 的参数表加「是否需要设置」列并删去 `allowedTools`，
   DETAIL/DETAIL.zh 增加「配置」小节。
 
+## 第三轮变更（对齐 FreeHand 官方 config 的 4 项）
+
+对照官方 `docs/config.md`，只搬属于本模式、且 DSH 能做的 4 项（模型/重试/压缩/主题/钩子等
+都属于 DSH 自身设置，不重复造）：
+
+- `meterStyle`：`compact`（单行）/ `wide`（多一条上下文占比进度条），对应官方 `context_bar`。
+- `contextWindowOverride`：路由未声明窗口时的读数窗口，对应官方 `context_window`。
+- `maxCostUsd` / `maxTurns`：软预算护栏，对应官方 `max_cost_usd` / `max_turns`。超限时读数条
+  转警示色、`[harness]` 行追加 `! over budget` / `! turn limit reached`，不硬中断（DSH 里
+  reject 步骤会让用户消息无声消失）。
+- 合计 12 个配置字段；README/DETAIL 两份文档与测试同步。
+
 ## Verification
 
 - `pnpm --filter dsh-freehand test`：50 个单测通过。除纯模块外，`test/host.test.mjs` 用
@@ -59,6 +71,8 @@ DSH 0.2.2-rc.5 的关键约束（已核实源码）：
   - 客户端槽：`conversation.input.dock` 有 `freehand-meter`；
     `settings.section` 与 `settings.section.icon` 都有 `freehand`（order 50，active）；
     `plugins.row.config` 不再有 `dsh-freehand#freehand`。
+  - 第三轮：重载该行后 Host Config 投影含 12 个字段（新增 `meterStyle` / `maxCostUsd` /
+    `maxTurns` / `contextWindowOverride`），`settings.section` 仍为 active。
 - 待人工确认：在 Web 界面新建会话、首轮前执行 `/freehand on`，检查该会话日志中
   `system/message` 为内置提示词、`request/header` 的工具仅 `bash`、出现 `[harness]` 行；
   再执行 `/freehand off` 与重启恢复。上述行为已由 host 单测按相同 API 契约覆盖。

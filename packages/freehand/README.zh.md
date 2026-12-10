@@ -41,13 +41,19 @@ dsh plugin --profile web add link:./packages/freehand
 | `prompt` | 内置提示词 | 仅进阶 | 模式发送的系统提示词。编辑框默认填入内置文本；清空则回退到内置提示词。 |
 | `showMeter` | `true` | 可选 | 在输入框上方显示上下文/token/成本/耗时读数条。 |
 | `meterNote` | `true` | 可选 | 每轮向模型可见的对话追加一行 `[harness]` 读数。 |
+| `meterStyle` | `'compact'` | 可选 | `compact` 为单行；`wide` 在下方多一条上下文占比进度条。 |
 | `dropAgentInstructions` | `true` | 可选 | 不把 `AGENTS.md` 消息送进模型步骤。 |
 | `priceInput` | `0` | 要显示成本就需要 | 每百万未缓存输入 token 的单价；三项全为 0 时隐藏成本。 |
 | `priceCached` | `0` | 要显示成本就需要 | 每百万缓存输入 token 的单价。 |
 | `priceOutput` | `0` | 要显示成本就需要 | 每百万输出 token 的单价。 |
 | `currency` | `'USD'` | 配置价格时 | `USD` 或 `CNY`，读数分别显示 `$` 或 `¥`。 |
+| `maxCostUsd` | `0` | 可选 | 累计成本超过该值后给出提示，0 表示不限；读数条转为警示色，`[harness]` 行出现 `! over budget`。 |
+| `maxTurns` | `0` | 可选 | 会话达到该轮数后给出提示，0 表示不限；读数显示 `第 N/上限 轮`。 |
+| `contextWindowOverride` | `0` | 路由未声明窗口时 | 读数计算占用率使用的窗口；0 表示用路由声明的值。 |
 
 工具集合不可配置：模式始终只保留 `bash`。模式本身的开关是会话操作（`/freehand`），不是设置项。
+预算只在读数条与 `[harness]` 行里**提示**、不硬中断：在 DSH 里中断会让用户的消息无声消失，
+所以做法是提醒模型收尾。
 
 字段均为 volatile：保存后下一轮生效，无需重载该行。也可在 profile 的
 `cordis.patch.yml` 中直接填写。

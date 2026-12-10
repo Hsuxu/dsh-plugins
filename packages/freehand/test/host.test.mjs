@@ -10,11 +10,15 @@ function createConfig(overrides = {}) {
     prompt: '',
     showMeter: true,
     meterNote: true,
+    meterStyle: 'compact',
     dropAgentInstructions: true,
     priceInput: 0,
     priceCached: 0,
     priceOutput: 0,
     currency: 'USD',
+    maxCostUsd: 0,
+    maxTurns: 0,
+    contextWindowOverride: 0,
     ...overrides,
   }
   return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, { get: () => value }]))
@@ -159,8 +163,9 @@ test('the plugin exports its name and a Config schema', () => {
   assert.equal(name, 'dsh-freehand')
   assert.ok(Config.shape !== undefined)
   assert.deepEqual(Object.keys(Config.shape).sort(), [
-    'currency', 'dropAgentInstructions', 'meterNote', 'priceCached',
-    'priceInput', 'priceOutput', 'prompt', 'showMeter',
+    'contextWindowOverride', 'currency', 'dropAgentInstructions', 'maxCostUsd',
+    'maxTurns', 'meterNote', 'meterStyle', 'priceCached', 'priceInput',
+    'priceOutput', 'prompt', 'showMeter',
   ])
 })
 
@@ -333,4 +338,22 @@ test('bash is the only tool even when the route exposes many, and a prompt overr
     sections: [], contexts: [], variables: {},
   }))
   assert.equal(assembled.sections[0].text, 'Only this.')
+})
+
+test('the meter honors the context-window override and the turn budget', async () => {
+  const runtime = await setup({ config: { contextWindowOverride: 32_000, maxTurns: 2 } })
+  const { agent, handlers } = runtime.makeAgent('session-1')
+  runtime.run(agent, 'on')
+  const first = await handlers.get('agent/pre-step')(
+    { agent, turn: 1, step: 1, signal: { aborted: false } },
+    step(1),
+  )
+  assert.match(first.messages.at(-1).content[0].text, /^\[harness\] turn 1\/2 \| context 1,200 \/ 32,000 tokens \|/u)
+
+  const limited = await handlers.get('agent/pre-step')(
+    { agent, turn: 2, step: 1, signal: { aborted: false } },
+    step(2),
+  )
+  assert.match(limited.messages.at(-1).content[0].text, /turn 2\/2/u)
+  assert.match(limited.messages.at(-1).content[0].text, /! turn limit reached/u)
 })
