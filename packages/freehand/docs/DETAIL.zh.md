@@ -10,7 +10,7 @@ FreeHand 模式是插件自有的按会话状态，而不是 agent preset：DSH 
 | 层面 | 之前 | FreeHand 模式 |
 | --- | --- | --- |
 | 系统提示词 | 部署注册的所有段（身份、人格、工具说明、技能、plan 策略…） | 只保留一段 `freehand:prompt`，内置或配置。运行时上下文（工作目录、平台、日期）保留。 |
-| 工具 | preset 与部署暴露的全部工具 | 只保留 `allowedTools` 中、且路由执行器确实提供的名字；默认 `bash`。 |
+| 工具 | preset 与部署暴露的全部工具 | 只剩 `bash`。没有 `bash` 的路由（PTC 的 `run_code`）保持自己的工具集合。 |
 | `AGENTS.md` | 一条持久的 `agent-instructions` 用户消息 | 从进入模型的步骤中丢弃。 |
 | 读数 | 无 | 每轮一条 `[harness]` 用户消息，以及输入框上方的读数条。 |
 
@@ -30,6 +30,17 @@ FreeHand 模式是插件自有的按会话状态，而不是 agent preset：DSH 
 `bash` 工具与每轮读数。FreeHand 还允许模型编辑 `transcript.json`；DSH 没有改写持久历史的
 公开 API，因此该段替换为事实：DSH 可能自行压缩较早的历史，必须留存的内容应写进文件。
 提示词不会要求插件无法提供的能力。
+
+## 配置
+
+所有设置都在**设置 → FreeHand**：一个独立分区，通过 `settings.section` 与
+`settings.section.icon` 贡献导航项与页面。两个注册都在
+`ctx.configForms.whileServed(['freehand'])` 等 Host 提供该命名空间后才会出现在界面上，
+命名空间消失时一起撤下。页面通过共享的 `SettingsFormModel` 编辑该行的 `Config`，
+保存写回命名空间，volatile 字段下一轮生效。
+
+工具集合刻意不提供配置：这个模式的定义就是只有一个 shell 工具。价格由用户填写，
+因为 DSH 本身没有计价服务。
 
 ## 权限
 

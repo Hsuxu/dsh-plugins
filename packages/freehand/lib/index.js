@@ -36,16 +36,20 @@ export const name = 'dsh-freehand'
 export const inject = ['systemPrompt', 'tools', 'sessionProjections', 'agents']
 
 /**
- * Editable on the row's page under Plugins. Every field is volatile: the mode
- * reads it on each assembly, so a save applies to the next turn without
- * reloading the row.
+ * The one tool FreeHand mode exposes. Not configurable: the point of the mode is
+ * a single shell interface, and a route that does not provide it (the PTC
+ * transport exposes `run_code`) simply keeps its own tool set.
+ */
+export const TOOL = 'bash'
+
+/**
+ * Editable in Settings → FreeHand, the browser half's `settings.section`. Every
+ * field is volatile: the mode reads it on each assembly, so a save applies to
+ * the next turn without reloading the row.
  */
 export const Config = z.object({
   prompt: z.string().default('')
     .description('System prompt FreeHand mode sends; blank uses the built-in prompt.')
-    .volatile(),
-  allowedTools: z.string().default('bash')
-    .description('Comma-separated tools the model may see in FreeHand mode; names the routed executor does not expose are skipped.')
     .volatile(),
   showMeter: z.boolean().default(true)
     .description('Show the context, token, cost, and elapsed-time strip above the composer.')
@@ -84,7 +88,6 @@ export function apply(ctx, config) {
   /** One normalized read of the live Config. */
   const options = () => normalizeOptions({
     prompt: config.prompt.get(),
-    allowedTools: config.allowedTools.get(),
     showMeter: config.showMeter.get(),
     meterNote: config.meterNote.get(),
     dropAgentInstructions: config.dropAgentInstructions.get(),
@@ -127,21 +130,16 @@ export function apply(ctx, config) {
   }
 
   /**
-   * Resolve the tools the routed executor actually exposes, narrowed to the
-   * configured list.
+   * Whether the routed executor exposes the single tool FreeHand mode keeps.
    * @param agent - The agent being assembled.
-   * @param allowed - Configured tool names.
-   * @returns The usable names, empty when the restriction must be skipped.
+   * @returns True when the inherited tools include `bash`.
    */
-  function usableTools(agent, allowed) {
-    if (allowed.length === 0) return []
-    let known
+  function toolAvailable(agent) {
     try {
-      known = new Set(ctx.tools.definitions(agent.ctx).map(definition => definition.name))
+      return ctx.tools.definitions(agent.ctx).some(definition => definition.name === TOOL)
     } catch {
-      return []
+      return false
     }
-    return allowed.filter(tool => known.has(tool))
   }
 
   /**
@@ -208,10 +206,10 @@ export function apply(ctx, config) {
       return { ...result, sections: [{ name: PROMPT_SECTION, text: buildPrompt(options()) }] }
     }), 'dsh-freehand: prompt'))
 
-    const restrict = usableTools(agent, options().allowedTools)
-    if (restrict.length > 0) {
+    const restrict = toolAvailable(agent)
+    if (restrict) {
       try {
-        disposers.push(scoped.effect(() => scoped.tools.restrict({ allow: restrict }), 'dsh-freehand: tools'))
+        disposers.push(scoped.effect(() => scoped.tools.restrict({ allow: [TOOL] }), 'dsh-freehand: tools'))
       } catch (error) {
         ctx.logger?.warn?.('dsh-freehand: could not restrict tools: %o', error)
       }
@@ -304,10 +302,9 @@ export function apply(ctx, config) {
       lines.push('Run /freehand on to enter it.')
       return lines.join('\n')
     }
-    const restrict = usableTools(agent, opts.allowedTools)
-    lines.push(restrict.length > 0
-      ? `Tools: ${restrict.join(', ')}.`
-      : 'Tools: not narrowed (the routed executor does not expose the configured tools).')
+    lines.push(toolAvailable(agent)
+      ? `Tools: ${TOOL}.`
+      : `Tools: not narrowed (the routed executor does not expose \`${TOOL}\`).`)
     lines.push(`Prompt: ${opts.prompt === '' ? 'built-in' : 'configured override'}.`)
     lines.push(`AGENTS.md: ${opts.dropAgentInstructions ? 'dropped from new steps' : 'kept'}.`)
     if (state.turns > 0) {
@@ -339,8 +336,7 @@ export function apply(ctx, config) {
     const when = outcome === 'queued' ? ' (applies from the next step)' : ''
     const lines = [`FreeHand mode ${active ? 'on' : 'off'}${when}.`]
     if (active) {
-      const restrict = usableTools(agent, options().allowedTools)
-      lines.push(restrict.length > 0 ? `Tools: ${restrict.join(', ')}.` : 'Tools: not narrowed on this route.')
+      lines.push(toolAvailable(agent) ? `Tools: ${TOOL}.` : 'Tools: not narrowed on this route.')
     }
     return { kind: 'success', text: lines.join('\n') }
   }

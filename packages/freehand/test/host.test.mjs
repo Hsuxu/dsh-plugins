@@ -8,7 +8,6 @@ import { apply as fold, init } from '../lib/session-fold.js'
 function createConfig(overrides = {}) {
   const fields = {
     prompt: '',
-    allowedTools: 'bash',
     showMeter: true,
     meterNote: true,
     dropAgentInstructions: true,
@@ -160,7 +159,7 @@ test('the plugin exports its name and a Config schema', () => {
   assert.equal(name, 'dsh-freehand')
   assert.ok(Config.shape !== undefined)
   assert.deepEqual(Object.keys(Config.shape).sort(), [
-    'allowedTools', 'currency', 'dropAgentInstructions', 'meterNote', 'priceCached',
+    'currency', 'dropAgentInstructions', 'meterNote', 'priceCached',
     'priceInput', 'priceOutput', 'prompt', 'showMeter',
   ])
 })
@@ -269,7 +268,7 @@ test('an unknown argument is rejected without touching the mode', async () => {
   assert.equal(runtime.recorded.events.length, 0)
 })
 
-test('a route without the configured tool still assembles and reports it', async () => {
+test('a route without bash still assembles and reports it', async () => {
   const runtime = await setup({ tools: ['run_code'] })
   const { agent, handlers } = runtime.makeAgent('session-1')
   const result = runtime.run(agent, 'on')
@@ -320,11 +319,11 @@ test('meterNote and dropAgentInstructions are honored', async () => {
   assert.equal(decision.messages[0].source.kind, 'agent-instructions')
 })
 
-test('a configured prompt and tool list are used verbatim', async () => {
-  const runtime = await setup({ config: { prompt: 'Only this.', allowedTools: 'bash, read' } })
+test('bash is the only tool even when the route exposes many, and a prompt override is used verbatim', async () => {
+  const runtime = await setup({ config: { prompt: 'Only this.' } })
   const { agent, handlers } = runtime.makeAgent('session-1')
   runtime.run(agent, 'on')
-  assert.deepEqual(runtime.recorded.restrictions, [{ allow: ['bash', 'read'] }])
+  assert.deepEqual(runtime.recorded.restrictions, [{ allow: ['bash'] }])
   const assembled = await handlers.get('system-prompt/assemble')({}, {}, async () => ({
     sections: [], contexts: [], variables: {},
   }))

@@ -133,7 +133,7 @@ test('the client registers a lazy factory under the package id', () => {
   assert.equal(typeof exported.__internals, 'object')
 })
 
-test('apply registers dictionaries, styles, the meter strip, and the row page', () => {
+test('apply registers dictionaries, styles, the meter strip, and both Settings slots', () => {
   const exported = loadClient().factory(requireStub)
   const { ctx, calls, registrations } = createCtx()
   exported.apply(ctx)
@@ -142,22 +142,46 @@ test('apply registers dictionaries, styles, the meter strip, and the row page', 
   assert.equal(calls.locale[0].namespace, 'dsh-freehand')
   assert.deepEqual(calls.forms, ['freehand'])
   assert.deepEqual(calls.served, [['freehand']])
-  assert.deepEqual(calls.slots, ['conversation.input.dock', 'plugins.row.config'])
+  assert.deepEqual(calls.slots, ['conversation.input.dock', 'settings.section.icon', 'settings.section'])
 
-  const [dock, page] = registrations
+  const [dock, icon, page] = registrations
   assert.equal(dock.options.name, 'conversation.input.dock')
   assert.equal(dock.options.id, 'freehand-meter')
   assert.equal(dock.options.order, 5)
   assert.equal(dock.options.locale, 'dsh-freehand')
 
-  assert.equal(page.options.name, 'plugins.row.config')
-  assert.equal(page.options.key, 'dsh-freehand#freehand')
+  // The Settings shell only paints an icon whose id matches a section id.
+  assert.equal(icon.options.name, 'settings.section.icon')
+  assert.equal(icon.options.id, 'freehand')
+  assert.equal(icon.options.order, 50)
+  assert.equal(typeof icon.options.label, 'function')
+  assert.equal(icon.options.label(), 'dsh-freehand:pageTitle')
+
+  assert.equal(page.options.name, 'settings.section')
+  assert.equal(page.options.id, icon.options.id)
+  assert.equal(page.options.order, icon.options.order)
   assert.equal(page.options.locale, 'dsh-freehand')
 
   const face = page.options.inject()
   assert.deepEqual(Object.keys(face.hooks), ['freehandForm'])
   assert.equal(typeof face.edit, 'function')
   assert.equal(typeof face.save, 'function')
+})
+
+test('the Settings icon draws the package mark at the requested size', () => {
+  const exported = loadClient().factory(requireStub)
+  const { ctx, registrations } = createCtx()
+  exported.apply(ctx)
+  const icon = registrations.find(registration => registration.options.name === 'settings.section.icon')
+  const element = icon.component({ size: 18, active: true })
+  assert.equal(element.type.name, 'FreehandIcon')
+  const svg = exported.__internals.FreehandIcon({ size: 18, active: true })
+  assert.equal(svg.type, 'svg')
+  assert.equal(svg.props.width, 18)
+  assert.equal(svg.props.height, 18)
+  assert.equal(svg.props['data-freehand'], 'icon')
+  assert.equal(svg.props['aria-hidden'], 'true')
+  assert.equal(svg.children.length, 4)
 })
 
 test('the meter strip renders nothing while the mode is off', () => {
@@ -210,15 +234,14 @@ test('compactTokens stays short at every scale', () => {
   assert.equal(compactTokens(Number.NaN), '0')
 })
 
-test('the config page renders a summary and a full page', () => {
+test('the Settings page renders its title and the eight fields, without a tool list', () => {
   const exported = loadClient().factory(requireStub)
   const { ctx, registrations } = createCtx()
   exported.apply(ctx)
-  const page = registrations.find(registration => registration.options.name === 'plugins.row.config')
+  const page = registrations.find(registration => registration.options.name === 'settings.section')
   const state = {
     writable: true,
     prompt: { text: '' },
-    allowedTools: { text: 'bash' },
     showMeter: { text: 'on' },
     meterNote: { text: 'off' },
     dropAgentInstructions: { text: 'on' },
@@ -229,28 +252,37 @@ test('the config page renders a summary and a full page', () => {
   }
   const props = {
     ...page.options.inject(),
-    view: 'summary',
     t: (key) => 'T:' + key,
     useFreehandForm: (selector) => selector(state),
   }
-  assert.equal(page.component(props), 'T:summary')
-  const full = page.component({ ...props, view: 'page' })
-  assert.equal(full.type, ui.SettingsForm)
-  const promptField = full.children.find(child => child.props?.className === 'freehand-field')
+  const pageElement = page.component(props)
+  assert.equal(pageElement.type, 'section')
+  assert.equal(pageElement.props.className, 'freehand-page')
+  assert.equal(pageElement.children[0].children[0], 'T:pageTitle')
+  assert.equal(pageElement.children[1].children[0], 'T:pageDesc')
+
+  const form = pageElement.children[2]
+  assert.equal(form.type, ui.SettingsForm)
+  const promptField = form.children.find(child => child.props?.className === 'freehand-field')
   const textarea = promptField.children[1]
   assert.equal(textarea.type, 'textarea')
   assert.equal(textarea.props.value, '')
   assert.equal(typeof textarea.props.onChange, 'function')
-  assert.equal(full.children.filter(child => child.type === ui.SettingsValueField).length, 4)
+  // Three price fields; the tool list is not configurable.
+  assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 3)
+  assert.equal(form.children.filter(child => child.type === 'div' && child.children?.[0]?.type === 'div').length, 3)
+  assert.equal(pageElement.children.length, 3)
 })
 
 test('both dictionaries describe the mode', () => {
   const { DICT } = loadClient().factory(requireStub).__internals
   for (const language of ['en', 'zh']) {
     assert.ok(DICT[language], 'missing dictionary for ' + language)
-    for (const key of ['summary', 'prompt', 'allowedTools', 'showMeter', 'meterNote', 'dropAgentInstructions', 'currency', 'save']) {
+    for (const key of ['pageTitle', 'pageDesc', 'prompt', 'showMeter', 'meterNote', 'dropAgentInstructions', 'currency', 'save']) {
       assert.equal(typeof DICT[language][key], 'string')
       assert.ok(DICT[language][key].length > 0)
     }
+    assert.equal(DICT[language].allowedTools, undefined)
+    assert.equal(DICT[language].summary, undefined)
   }
 })

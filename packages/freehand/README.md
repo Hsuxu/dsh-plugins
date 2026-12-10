@@ -3,10 +3,10 @@
 **English** | [简体中文](README.zh.md)
 
 A FreeHand-style minimal agent mode for one DeepSeek Harness Session. While it
-is on, the Session sends a single ~150-word system prompt, sees one `bash` tool,
+is on, the Session sends a single ~170-word system prompt, sees one `bash` tool,
 skips `AGENTS.md`, and gets a `[harness]` meter line each turn with context,
-tokens, cost, and elapsed time. `/freehand` toggles it; the plugin page under
-Plugins configures it.
+tokens, cost, and elapsed time. `/freehand` toggles it; **Settings → FreeHand**
+configures it.
 
 The idea is from Microsoft's [FreeHand](https://github.com/microsoft/FreeHand)
 harness and the paper [Freehand: The Bitter Lesson Comes to Agent
@@ -20,16 +20,16 @@ frontier ones back.
   Session. With no argument it toggles.
 - The system prompt is replaced for that Session only, through the
   `system-prompt/assemble` waterfall.
-- The visible tool set is narrowed to `bash` (configurable) with the scoped tool
-  restriction; names the routed executor does not expose are skipped.
+- The visible tool set is narrowed to the single `bash` tool with the scoped tool
+  restriction; on a route that does not expose `bash` (the PTC transport) the
+  restriction is skipped instead of failing the turn.
 - `AGENTS.md` and other `agent-instructions` messages are dropped from steps
   entering the model.
 - One `[harness] turn N | context X / W tokens | total in … (cached …) out … |
   $… | … min elapsed` line is appended at the start of each turn, and the same
   numbers render in a strip above the composer.
 - The mode is recorded in the Session log, so resume and fork restore it.
-- Every number is configurable on the row's page under Plugins → the row's
-  **Configure** control.
+- Every number is configurable in **Settings → FreeHand**.
 
 See [docs/DETAIL.md](docs/DETAIL.md) for the behavior and the exact limits.
 
@@ -41,21 +41,25 @@ From this repository checkout:
 dsh plugin --profile web add link:./packages/freehand
 ```
 
-Then open Plugins, switch `dsh-freehand` on, and reload the page.
+Then open Plugins, switch `dsh-freehand` on, and reload the page. Its page is
+**Settings → FreeHand**.
 
 ## Configuration
 
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `prompt` | `''` | System prompt sent in the mode; blank uses the built-in prompt. |
-| `allowedTools` | `'bash'` | Comma-separated tools the model may see; unknown names are skipped. |
-| `showMeter` | `true` | Show the context/token/cost/elapsed strip above the composer. |
-| `meterNote` | `true` | Append one `[harness]` meter line to the model-visible conversation each turn. |
-| `dropAgentInstructions` | `true` | Keep `AGENTS.md` messages out of model steps. |
-| `priceInput` | `0` | Uncached input price per million tokens; 0 hides cost when all prices are 0. |
-| `priceCached` | `0` | Cached input price per million tokens. |
-| `priceOutput` | `0` | Output price per million tokens. |
-| `currency` | `'USD'` | `USD` or `CNY`; the meter renders `$` or `¥`. |
+| Key | Default | Needs setting? | Meaning |
+| --- | --- | --- | --- |
+| `prompt` | `''` | Advanced only | System prompt sent in the mode; blank uses the built-in prompt. |
+| `showMeter` | `true` | Optional | Show the context/token/cost/elapsed strip above the composer. |
+| `meterNote` | `true` | Optional | Append one `[harness]` meter line to the model-visible conversation each turn. |
+| `dropAgentInstructions` | `true` | Optional | Keep `AGENTS.md` messages out of model steps. |
+| `priceInput` | `0` | Yes, to show cost | Uncached input price per million tokens; cost is hidden while all prices are 0. |
+| `priceCached` | `0` | Yes, to show cost | Cached input price per million tokens. |
+| `priceOutput` | `0` | Yes, to show cost | Output price per million tokens. |
+| `currency` | `'USD'` | With prices | `USD` or `CNY`; the meter renders `$` or `¥`. |
+
+The tool set is not configurable: the mode always keeps the single `bash` tool.
+Turning the mode itself on or off is a Session action (`/freehand`), not a
+setting.
 
 Fields are volatile: a save applies to the next turn without reloading the row.
 They can also be edited in the profile's `cordis.patch.yml`:
@@ -65,7 +69,6 @@ They can also be edited in the profile's `cordis.patch.yml`:
     - id: freehand
       name: dsh-freehand
       config:
-        allowedTools: bash
         priceInput: 0.27
         priceCached: 0.07
         priceOutput: 1.1

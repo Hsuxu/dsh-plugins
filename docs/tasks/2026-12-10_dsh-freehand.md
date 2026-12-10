@@ -29,22 +29,34 @@ DSH 0.2.2-rc.5 的关键约束（已核实源码）：
 - `lib/prompt.js`：内置提示词（改写自 FreeHand prompt.md，去掉 DSH 做不到的
   transcript 自编辑段）；`lib/meter.js`：`[harness]` 行格式化与成本计算；
   `lib/options.js`：配置归一化。
-- `lib/client.js`：`conversation.input.dock` 读数条 + `plugins.row.config` 配置页，
-  使用 `ui.SettingsFormModel`（仓库内 cli-bridge 已验证的写法）。
+- `lib/client.js`：`conversation.input.dock` 读数条 + `settings.section`（含
+  `settings.section.icon`）配置页，使用 `ui.SettingsFormModel`（仓库内 cli-bridge 已验证的写法）。
 - locale/docs/README/icon/preview，根 README 两处插件表。
+
+## 第二轮变更（设置页 + 参数收敛）
+
+- 配置入口从 `plugins.row.config` 移到 Settings 的独立分区：注册
+  `settings.section`（id/order 50）与 `settings.section.icon`（同 id），二者放在同一个
+  `ctx.configForms.whileServed(['freehand'])` 守卫里，Host 不再服务该命名空间时一起撤下。
+- 移除 `allowedTools`：Host `Config` 删除该键，`lib/index.js` 用常量 `TOOL = 'bash'`，
+  `normalizeOptions` 同步删除对应字段；工具集合不再可配置（首次发布，无旧配置残留）。
+- 设置页固定 8 项：提示词、三个开关、三个价格与货币；页面自带标题与说明。
+- 文档同步：README/README.zh 的参数表加「是否需要设置」列并删去 `allowedTools`，
+  DETAIL/DETAIL.zh 增加「配置」小节。
 
 ## Verification
 
 - `pnpm --filter dsh-freehand test`：50 个单测通过。除纯模块外，`test/host.test.mjs` 用
   手工 Cordis 上下文（`test/loader.mjs` 把 schemastery / dsh-llm 映射为 stub）驱动真实
   `lib/index.js`，覆盖：投影与命令注册、`/freehand on|off|status`、提示词瀑布替换、
-  `tools.restrict`、AGENTS.md 丢弃、每轮读数行（同一轮不重复）、回合进行中排队提交、
-  `agent/created` 恢复、PTC 式无 `bash` 路由降级、配置覆盖。
+  `tools.restrict` 恒为 `bash`、AGENTS.md 丢弃、每轮读数行（同一轮不重复）、回合进行中
+  排队提交、`agent/created` 恢复、PTC 式无 `bash` 路由降级、配置覆盖。
 - `pnpm check` 与包内 `node --check` 全绿。
-- 集成：已安装到运行中的 `desktop` profile（`link:`），Host Config 投影可见，
-  客户端槽 `conversation.input.dock` 出现 `freehand-meter`、
-  `plugins.row.config` 出现 `dsh-freehand#freehand`（说明 Host 行的 settings namespace
-  正被服务，`apply` 已运行）。
+- 集成（两次均在运行中的 `desktop` profile 上复查）：
+  - Host Config 投影先出现 9 个字段，移除 `allowedTools` 后只剩 8 个字段（HMR 已重载）。
+  - 客户端槽：`conversation.input.dock` 有 `freehand-meter`；
+    `settings.section` 与 `settings.section.icon` 都有 `freehand`（order 50，active）；
+    `plugins.row.config` 不再有 `dsh-freehand#freehand`。
 - 待人工确认：在 Web 界面新建会话、首轮前执行 `/freehand on`，检查该会话日志中
   `system/message` 为内置提示词、`request/header` 的工具仅 `bash`、出现 `[harness]` 行；
   再执行 `/freehand off` 与重启恢复。上述行为已由 host 单测按相同 API 契约覆盖。
@@ -57,4 +69,5 @@ DSH 0.2.2-rc.5 的关键约束（已核实源码）：
 - [x] Browser 半边（读数条、配置页、字典）与客户端单测。
 - [x] locale、README×2、DETAIL×2、icon、preview、根 README 表格。
 - [x] 安装到 desktop profile 并通过 Inspect 确认 Host 行与两个客户端槽均已激活。
+- [x] 设置页分区与图标、移除 `allowedTools`（含测试与文档），Inspect 复查通过。
 - [ ] 人工在 Web 会话里跑一轮，核对日志中的提示词、工具列表与 `[harness]` 行。

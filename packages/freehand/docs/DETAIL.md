@@ -11,7 +11,7 @@ on that one agent's scoped context and records it in the Session log.
 | Surface | Before | In FreeHand mode |
 | --- | --- | --- |
 | System prompt | The deployment's sections (identity, persona, tool guidance, skills, plan policy, …) | One `freehand:prompt` section, built-in or configured. Runtime contexts (working directory, platform, date) stay. |
-| Tools | Every tool the preset and deployment expose | Only the names in `allowedTools` that the routed executor exposes; `bash` by default. |
+| Tools | Every tool the preset and deployment expose | Only `bash`. A route that does not expose it (the PTC transport) keeps its own tools. |
 | `AGENTS.md` | A durable `agent-instructions` user message | Dropped from steps entering the model. |
 | Meter | None | One `[harness]` user-role notice per turn, and the strip above the composer. |
 
@@ -36,6 +36,20 @@ public API for rewriting durable history, so that paragraph is replaced with the
 truth — DSH may summarize older history on its own, so anything that must survive
 belongs in a file. The prompt never instructs a capability the plugin cannot
 provide.
+
+## Configuration
+
+Everything lives in **Settings → FreeHand**, a dedicated section with its own
+navigation icon contributed through `settings.section` and
+`settings.section.icon`. Both registrations are guarded by
+`ctx.configForms.whileServed(['freehand'])`, so the page and the icon appear and
+disappear together with the Host entry that serves the namespace. The page edits
+the row's `Config` through the shared `SettingsFormModel`; saving writes the
+namespace, and every volatile field applies to the next turn.
+
+The tool set is deliberately not configurable: the mode is defined by having
+exactly one shell tool. Pricing is user-supplied because DSH ships no pricing
+service.
 
 ## Permissions
 

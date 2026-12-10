@@ -10,7 +10,6 @@
 /** Built-in defaults; also the fallback for a raw YAML row that omits a key. */
 export const DEFAULTS = Object.freeze({
   prompt: '',
-  allowedTools: Object.freeze(['bash']),
   showMeter: true,
   meterNote: true,
   dropAgentInstructions: true,
@@ -34,25 +33,6 @@ function normalizePrice(value) {
 }
 
 /**
- * Coerce the allowed-tool list: non-empty trimmed names, deduplicated, in order.
- * Accepts the Config's comma-separated string, or an array from a raw YAML row.
- * @param {unknown} value Raw value.
- * @returns {readonly string[]} The normalized list.
- */
-function normalizeTools(value) {
-  const source = typeof value === 'string'
-    ? value.split(',')
-    : Array.isArray(value) ? value : DEFAULTS.allowedTools
-  const names = []
-  for (const entry of source) {
-    if (typeof entry !== 'string') continue
-    const name = entry.trim()
-    if (name !== '' && !names.includes(name)) names.push(name)
-  }
-  return Object.freeze(names)
-}
-
-/**
  * Normalize one read of the plugin Config.
  *
  * @param {object|undefined} raw Raw values, typically `{ field: config.field.get() }`.
@@ -66,7 +46,6 @@ export function normalizeOptions(raw) {
     : DEFAULTS.currency
   return Object.freeze({
     prompt,
-    allowedTools: normalizeTools(source.allowedTools),
     showMeter: source.showMeter !== false,
     meterNote: source.meterNote !== false,
     dropAgentInstructions: source.dropAgentInstructions !== false,

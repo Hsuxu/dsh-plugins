@@ -5,7 +5,6 @@ import { DEFAULTS, normalizeOptions } from '../lib/options.js'
 test('normalizeOptions keeps the documented defaults', () => {
   const options = normalizeOptions(undefined)
   assert.equal(options.prompt, '')
-  assert.deepEqual(options.allowedTools, ['bash'])
   assert.equal(options.showMeter, true)
   assert.equal(options.meterNote, true)
   assert.equal(options.dropAgentInstructions, true)
@@ -14,14 +13,8 @@ test('normalizeOptions keeps the documented defaults', () => {
   assert.equal(options.priceOutput, 0)
   assert.equal(options.currency, 'USD')
   assert.deepEqual(options, DEFAULTS)
+  assert.equal('allowedTools' in options, false)
   assert.ok(Object.isFrozen(options))
-})
-
-test('normalizeOptions splits a comma-separated tool list and drops blanks', () => {
-  assert.deepEqual(normalizeOptions({ allowedTools: 'bash, read ,,write' }).allowedTools, ['bash', 'read', 'write'])
-  assert.deepEqual(normalizeOptions({ allowedTools: ['bash', ' bash ', '', 7] }).allowedTools, ['bash'])
-  assert.deepEqual(normalizeOptions({ allowedTools: 'bash,bash' }).allowedTools, ['bash'])
-  assert.deepEqual(normalizeOptions({ allowedTools: '' }).allowedTools, [])
 })
 
 test('normalizeOptions clamps prices and rejects unusable ones', () => {

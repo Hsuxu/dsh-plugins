@@ -24,12 +24,8 @@ window.__ModuleLoader__.load({
     const NS = 'dsh-freehand'
     /** Host projection key, from `lib/session-fold.js`. */
     const PROJECTION_KEY = 'freehand'
-    /** Host Config row id, also the config-forms namespace. */
-    const ROW_ID = 'freehand'
-    /** Bundle package name, the left half of the row-config key. */
-    const PKG = 'dsh-freehand'
-    /** Configuration field read from the row's form. */
-    const CONFIG_NAMESPACE = ROW_ID
+    /** Host Config row id, which is also the config-forms namespace. */
+    const CONFIG_NAMESPACE = 'freehand'
 
     const DICT = {
       zh: {
@@ -41,12 +37,11 @@ window.__ModuleLoader__.load({
         'meter.cached': '缓存',
         'meter.elapsed': '{minutes} 分钟',
         'meter.title': 'FreeHand 模式的读数：上下文、token、成本与耗时',
-        'summary': '以 FreeHand 极简模式运行本会话。',
+        'pageTitle': 'FreeHand',
+        'pageDesc': '以 FreeHand 极简模式运行会话：单个 bash 工具、极简提示词、每轮读数。开关方式是会话里的 /freehand。',
         'prompt': '系统提示词',
         'promptHint': '留空使用内置的约 170 词提示词；填写则整段替换。',
         'promptPlaceholder': '留空使用内置提示词',
-        'allowedTools': '允许的工具',
-        'allowedToolsHint': '逗号分隔。路由执行器未提供的名字会被自动跳过。',
         'showMeter': '显示读数条',
         'showMeterHint': '在输入框上方显示上下文、token、成本与耗时。',
         'meterNote': '模型可见读数行',
@@ -81,12 +76,11 @@ window.__ModuleLoader__.load({
         'meter.cached': 'cached',
         'meter.elapsed': '{minutes} min',
         'meter.title': 'FreeHand meter: context, tokens, cost, and elapsed time',
-        'summary': 'Runs this session in FreeHand minimal mode.',
+        'pageTitle': 'FreeHand',
+        'pageDesc': 'Run a session in FreeHand minimal mode: one bash tool, a minimal prompt, and a per-turn meter. Toggle it per session with /freehand.',
         'prompt': 'System prompt',
         'promptHint': 'Blank uses the built-in ~170-word prompt; text replaces it whole.',
         'promptPlaceholder': 'Blank uses the built-in prompt',
-        'allowedTools': 'Allowed tools',
-        'allowedToolsHint': 'Comma separated. Names the routed executor does not expose are skipped.',
         'showMeter': 'Show the meter',
         'showMeterHint': 'Show context, tokens, cost, and elapsed time above the composer.',
         'meterNote': 'Model-visible meter line',
@@ -115,6 +109,9 @@ window.__ModuleLoader__.load({
     }
 
     const STYLES = [
+      '.freehand-page{display:flex;flex-direction:column;gap:12px;max-width:var(--dsh-settings-content-max-width,720px)}',
+      '.freehand-page-title{margin:0;font-size:16px;font-weight:600;line-height:1.5;color:var(--dsw-alias-label-primary)}',
+      '.freehand-page-desc{margin:0;font-size:12px;line-height:1.6;color:var(--dsw-alias-label-tertiary)}',
       '.freehand-dock{box-sizing:border-box;width:100%;max-width:calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));margin:0 auto 6px;display:flex;align-items:center;gap:8px;padding:0 4px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}',
       '.freehand-dock-badge{flex:none;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:4px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover-solid)}',
       '.freehand-dock-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}',
@@ -252,55 +249,74 @@ window.__ModuleLoader__.load({
         h('p', { className: 'freehand-hint' }, t(name + 'Hint')))
     }
 
-    /** The row's Plugins page. */
-    function FreehandPage(props) {
+    /** Settings navigation icon: the package mark at the requested square size. */
+    function FreehandIcon(props) {
+      const size = Number.isFinite(props?.size) ? props.size : 16
+      const stroke = { stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }
+      return h('svg', {
+        viewBox: '0 0 36 36',
+        width: size,
+        height: size,
+        fill: 'none',
+        'aria-hidden': 'true',
+        'data-freehand': 'icon',
+      },
+        h('rect', { x: 4.5, y: 5.5, width: 27, height: 25, rx: 6, stroke: 'currentColor', strokeWidth: 2 }),
+        h('path', { d: 'M13.5 9.5 9.5 18l4 8.5', ...stroke }),
+        h('path', { d: 'M22.5 26.5l4-8.5-4-8.5', ...stroke }),
+        h('path', { d: 'M18 12v12', ...stroke }))
+    }
+
+    /** The Settings panel's FreeHand page. */
+    function FreehandSettingsPage(props) {
       const { t } = props
-      if (props.view === 'summary') return t('summary')
       const state = props.useFreehandForm((snapshot) => snapshot)
       const usable = state.writable
       const bound = { ...props, state, usable }
-      return h(ui.SettingsForm, {
-        labels: {
-          unavailable: t('unavailable'),
-          readOnly: t('readOnly'),
-          saveFailed: t('saveFailed'),
-          save: t('save'),
-          saving: t('saving'),
-        },
-        state,
-        onSave: props.save,
-        onDiscard: props.discard,
-      },
-        h('div', { className: 'freehand-field' },
-          h('label', { className: 'freehand-label', htmlFor: 'freehand-prompt' }, t('prompt')),
-          h('textarea', {
-            id: 'freehand-prompt',
-            className: 'freehand-textarea',
-            value: state.prompt.text,
-            disabled: !usable,
-            placeholder: t('promptPlaceholder'),
-            onChange: (event) => { props.edit('prompt', event.target.value) },
-          }),
-          h('p', { className: 'freehand-hint' }, t('promptHint'))),
-        textField(bound, t, 'allowedTools'),
-        switchRow(bound, t, 'showMeter'),
-        switchRow(bound, t, 'meterNote'),
-        switchRow(bound, t, 'dropAgentInstructions'),
-        textField(bound, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
-        textField(bound, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
-        textField(bound, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
-        h('div', { className: 'freehand-field' },
-          h('label', { className: 'freehand-label', htmlFor: 'freehand-currency' }, t('currency')),
-          h('select', {
-            id: 'freehand-currency',
-            className: 'freehand-select',
-            value: state.currency.text === 'CNY' ? 'CNY' : 'USD',
-            disabled: !usable,
-            onChange: (event) => { props.edit('currency', event.target.value) },
+      return h('section', { className: 'freehand-page' },
+        h('h2', { className: 'freehand-page-title' }, t('pageTitle')),
+        h('p', { className: 'freehand-page-desc' }, t('pageDesc')),
+        h(ui.SettingsForm, {
+          labels: {
+            unavailable: t('unavailable'),
+            readOnly: t('readOnly'),
+            saveFailed: t('saveFailed'),
+            save: t('save'),
+            saving: t('saving'),
           },
-            h('option', { value: 'USD' }, 'USD'),
-            h('option', { value: 'CNY' }, 'CNY')),
-          h('p', { className: 'freehand-hint' }, t('currencyHint'))))
+          state,
+          onSave: props.save,
+          onDiscard: props.discard,
+        },
+          h('div', { className: 'freehand-field' },
+            h('label', { className: 'freehand-label', htmlFor: 'freehand-prompt' }, t('prompt')),
+            h('textarea', {
+              id: 'freehand-prompt',
+              className: 'freehand-textarea',
+              value: state.prompt.text,
+              disabled: !usable,
+              placeholder: t('promptPlaceholder'),
+              onChange: (event) => { props.edit('prompt', event.target.value) },
+            }),
+            h('p', { className: 'freehand-hint' }, t('promptHint'))),
+          switchRow(bound, t, 'showMeter'),
+          switchRow(bound, t, 'meterNote'),
+          switchRow(bound, t, 'dropAgentInstructions'),
+          textField(bound, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(bound, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(bound, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          h('div', { className: 'freehand-field' },
+            h('label', { className: 'freehand-label', htmlFor: 'freehand-currency' }, t('currency')),
+            h('select', {
+              id: 'freehand-currency',
+              className: 'freehand-select',
+              value: state.currency.text === 'CNY' ? 'CNY' : 'USD',
+              disabled: !usable,
+              onChange: (event) => { props.edit('currency', event.target.value) },
+            },
+              h('option', { value: 'USD' }, 'USD'),
+              h('option', { value: 'CNY' }, 'CNY')),
+            h('p', { className: 'freehand-hint' }, t('currencyHint')))))
     }
 
     /** Form field specs: staged text that parses to the Config value on save. */
@@ -324,7 +340,7 @@ window.__ModuleLoader__.load({
     })
 
     /**
-     * Register dictionaries, styles, the meter strip, and the row config page.
+     * Register dictionaries, styles, the meter strip, and the Settings page.
      * @param {object} ctx Client plugin context.
      */
     function apply(ctx) {
@@ -341,7 +357,6 @@ window.__ModuleLoader__.load({
 
       const form = new ui.SettingsFormModel(ctx.configForms.get(CONFIG_NAMESPACE), [
         textSpec('prompt'),
-        textSpec('allowedTools'),
         booleanSpec('showMeter'),
         booleanSpec('meterNote'),
         booleanSpec('dropAgentInstructions'),
@@ -353,7 +368,6 @@ window.__ModuleLoader__.load({
       const store = form.bind(() => ({
         ...form.shell(),
         prompt: form.field('prompt'),
-        allowedTools: form.field('allowedTools'),
         showMeter: form.field('showMeter'),
         meterNote: form.field('meterNote'),
         dropAgentInstructions: form.field('dropAgentInstructions'),
@@ -364,15 +378,33 @@ window.__ModuleLoader__.load({
       }))
       ctx.effect(() => () => form.dispose(), NS + ': config form')
 
-      ctx.effect(() => ctx.configForms.whileServed([ROW_ID], () => ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
-        name: 'plugins.row.config',
-        key: `${PKG}#${ROW_ID}`,
-        locale: NS,
-        inject: () => {
-          const actions = form.actions()
-          return { hooks: { freehandForm: store }, ...actions }
-        },
-      }, FreehandPage))), NS + ': config page')
+      // The nav icon and the page live and die together: both registrations sit
+      // inside the same served-namespace guard, so a deployment whose Host stops
+      // serving `freehand` shows neither.
+      ctx.effect(() => ctx.configForms.whileServed([CONFIG_NAMESPACE], () => {
+        const disposers = []
+        const keep = (dispose) => {
+          if (typeof dispose === 'function') disposers.push(dispose)
+        }
+        keep(ctx.slots.inject('settings.section.icon', () => ctx.slots.register({
+          name: 'settings.section.icon',
+          id: CONFIG_NAMESPACE,
+          order: 50,
+          label: () => t('pageTitle'),
+        }, (props) => h(FreehandIcon, props))))
+        keep(ctx.slots.inject('settings.section', () => ctx.slots.register({
+          name: 'settings.section',
+          id: CONFIG_NAMESPACE,
+          order: 50,
+          label: () => t('pageTitle'),
+          locale: NS,
+          inject: () => {
+            const actions = form.actions()
+            return { hooks: { freehandForm: store }, ...actions }
+          },
+        }, FreehandSettingsPage)))
+        return () => { for (const dispose of disposers) dispose() }
+      }), NS + ': settings page')
     }
 
     return {
@@ -382,13 +414,13 @@ window.__ModuleLoader__.load({
       __internals: {
         DICT,
         PROJECTION_KEY,
-        ROW_ID,
-        PKG,
+        CONFIG_NAMESPACE,
         compactTokens,
         formatCost,
         readConfig,
         FreehandMeter,
-        FreehandPage,
+        FreehandIcon,
+        FreehandSettingsPage,
         installStyles,
       },
     }
