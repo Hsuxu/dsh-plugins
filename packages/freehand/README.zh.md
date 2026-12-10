@@ -1,0 +1,69 @@
+# dsh-freehand
+
+[English](README.md) | **简体中文**
+
+为单个 DeepSeek Harness 会话提供 FreeHand 风格的极简智能体模式。开启后，该会话只发送
+一段约 150 词的系统提示词、只看到 `bash` 一个工具、不再注入 `AGENTS.md`，并在每轮对话里
+追加一行 `[harness]` 读数（上下文、token、成本、耗时）。`/freehand` 负责开关，插件页负责配置。
+
+理念来自微软 [FreeHand](https://github.com/microsoft/FreeHand) 与论文
+[Freehand: The Bitter Lesson Comes to Agent Harnesses](https://arxiv.org/abs/2612.02442)：
+harness 应尽量少替模型做决定——预设流程帮助弱模型，却拖住前沿模型。
+
+## 功能
+
+- `/freehand [on|off|status]` 开启、关闭或查看当前会话的模式；不带参数时切换。
+- 仅对该会话替换系统提示词（通过 `system-prompt/assemble` 瀑布）。
+- 用作用域工具限制把可见工具收窄到 `bash`（可配置）；路由执行器没有提供的名字会自动跳过。
+- 从进入模型的步骤里丢弃 `AGENTS.md` 等 `agent-instructions` 消息。
+- 每轮开始时追加一行 `[harness] turn N | context X / W tokens | total in … (cached …)
+  out … | $… | … min elapsed`，相同数字同时显示在输入框上方的读数条。
+- 模式写入会话日志，恢复与 fork 都会还原。
+- 所有数字都能在「插件 → 该行的配置页」里修改。
+
+行为细节与确切限制见 [docs/DETAIL.zh.md](docs/DETAIL.zh.md)。
+
+## 安装
+
+在本仓库检出目录中：
+
+```sh
+dsh plugin --profile web add link:./packages/freehand
+```
+
+然后在插件页开启 `dsh-freehand` 并刷新页面。
+
+## 配置
+
+| 键 | 默认值 | 含义 |
+| --- | --- | --- |
+| `prompt` | `''` | 模式使用的系统提示词；留空使用内置提示词。 |
+| `allowedTools` | `'bash'` | 逗号分隔的可见工具；不认识的名字会跳过。 |
+| `showMeter` | `true` | 在输入框上方显示上下文/token/成本/耗时读数条。 |
+| `meterNote` | `true` | 每轮向模型可见的对话追加一行 `[harness]` 读数。 |
+| `dropAgentInstructions` | `true` | 不把 `AGENTS.md` 消息送进模型步骤。 |
+| `priceInput` | `0` | 每百万未缓存输入 token 的单价；三项全为 0 时隐藏成本。 |
+| `priceCached` | `0` | 每百万缓存输入 token 的单价。 |
+| `priceOutput` | `0` | 每百万输出 token 的单价。 |
+| `currency` | `'USD'` | `USD` 或 `CNY`，读数分别显示 `$` 或 `¥`。 |
+
+字段均为 volatile：保存后下一轮生效，无需重载该行。也可在 profile 的
+`cordis.patch.yml` 中直接填写。
+
+## 权限
+
+Host 半边注册一个会话投影、一个 `/freehand` 命令、一个 agent 作用域提示词瀑布、一个
+agent 作用域 pre-step 监听、一个作用域工具限制，并只读地使用可选的 `tokenMeter` 服务。
+它不执行命令、不读文件、不自行调用模型。Browser 半边注册输入框读数条与该行的配置页。
+
+## 限制
+
+- 自带完整提示词段（complete）的 preset（如 `minimal`）会保留自己的提示词，瀑布无法替换；
+  模式其余部分仍然生效。
+- PTC preset 的传输工具是 `run_code`，无法被工具限制收窄，因此那里不会只剩一个工具。
+- `/freehand on` 之前已进入历史的 `AGENTS.md` 内容无法移除，丢弃只影响此后进入的步骤。
+- 自动压缩是部署级配置（`dsh-compaction-basic`），无法按会话关闭；提示词据实说明，而不
+  假装模型能编辑自己的上下文。
+- 成本是用户填写的估算，不是账单。
+- 子代理是独立会话，不受影响。
+- 重载插件不会为已存在的 live agent 重新装配模式；在这些会话里再执行一次 `/freehand on`。

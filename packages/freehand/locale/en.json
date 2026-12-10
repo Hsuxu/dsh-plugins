@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "FreeHand mode",
+    "description": "Toggle a minimal bash-only agent mode with a ~170-word prompt and a context/cost meter.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -12,6 +12,7 @@ monorepo 管理。每个插件位于 `packages/` 下独立的包中，可以单�
 | `dsh-session-recovery` | `packages/session-recovery` | 系统维护：DSH 重启后，自动恢复上一轮失败或未完成的会话。 |
 | `dsh-sidebar-session-status` | `packages/sidebar-session-status` | 界面：将运行中会话所属项目固定在侧边栏顶部，并按状态（进行中、已完成、待复核、中断、失败）为会话行着色。 |
 | `dsh-cli-bridge` | `packages/cli-bridge` | CLI 桥接：在 DSH 中运行 Claude Code、Codex、Antigravity CLI、CodeBuddy 会话，提供委派工具和各 Agent 设置页。 |
+| `dsh-freehand` | `packages/freehand` | 智能体模式：为单个会话切换 FreeHand 风格极简模式——仅 `bash` 工具、约 150 词提示词、不注入 `AGENTS.md`，并显示上下文/成本读数。 |
 
 ## 目录结构
 

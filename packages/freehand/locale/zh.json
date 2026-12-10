@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "FreeHand 模式",
+    "description": "通过 /freehand 切换只保留 bash 的极简智能体模式，配约 170 词提示词与上下文/成本读数。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

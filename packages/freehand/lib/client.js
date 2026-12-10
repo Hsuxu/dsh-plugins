@@ -1,0 +1,396 @@
+/**
+ * Browser half of `dsh-freehand`.
+ *
+ * Two registrations:
+ * - `conversation.input.dock` renders the FreeHand meter strip above the
+ *   composer while the mode is active: context occupancy, tokens, cost, and
+ *   elapsed time, the same numbers the model reads in its `[harness]` line.
+ * - `plugins.row.config` renders the row's configuration page, so the prompt,
+ *   allowed tools, meter switches, and price table are editable under Plugins
+ *   and apply to the next turn without reloading the row.
+ *
+ * This artifact is a classic script: it registers a lazy factory and runs every
+ * side effect inside `apply`, with `ctx.effect` owning cleanup.
+ */
+
+window.__ModuleLoader__.load({
+  id: 'dsh-freehand',
+  factory: (require) => {
+    const React = require('react')
+    const ui = require('@deepseek-ai/dsh-client-ui-primitives')
+    const h = React.createElement
+
+    /** Client locale namespace. */
+    const NS = 'dsh-freehand'
+    /** Host projection key, from `lib/session-fold.js`. */
+    const PROJECTION_KEY = 'freehand'
+    /** Host Config row id, also the config-forms namespace. */
+    const ROW_ID = 'freehand'
+    /** Bundle package name, the left half of the row-config key. */
+    const PKG = 'dsh-freehand'
+    /** Configuration field read from the row's form. */
+    const CONFIG_NAMESPACE = ROW_ID
+
+    const DICT = {
+      zh: {
+        'meter.label': 'FreeHand',
+        'meter.context': '上下文',
+        'meter.turn': '第 {turn} 轮',
+        'meter.in': '入',
+        'meter.out': '出',
+        'meter.cached': '缓存',
+        'meter.elapsed': '{minutes} 分钟',
+        'meter.title': 'FreeHand 模式的读数：上下文、token、成本与耗时',
+        'summary': '以 FreeHand 极简模式运行本会话。',
+        'prompt': '系统提示词',
+        'promptHint': '留空使用内置的约 170 词提示词；填写则整段替换。',
+        'promptPlaceholder': '留空使用内置提示词',
+        'allowedTools': '允许的工具',
+        'allowedToolsHint': '逗号分隔。路由执行器未提供的名字会被自动跳过。',
+        'showMeter': '显示读数条',
+        'showMeterHint': '在输入框上方显示上下文、token、成本与耗时。',
+        'meterNote': '模型可见读数行',
+        'meterNoteHint': '每轮向对话追加一行 [harness] 读数。',
+        'dropAgentInstructions': '丢弃 AGENTS.md',
+        'dropAgentInstructionsHint': '不把 agent-instructions 消息送进模型。此开关只影响此后进入的步骤。',
+        'priceInput': '输入单价',
+        'priceInputHint': '每百万未缓存输入 token 的价格；全为 0 时隐藏成本。',
+        'priceCached': '缓存单价',
+        'priceCachedHint': '每百万缓存输入 token 的价格。',
+        'priceOutput': '输出单价',
+        'priceOutputHint': '每百万输出 token 的价格。',
+        'currency': '货币',
+        'currencyHint': '成本读数使用的货币符号。',
+        'save': '保存',
+        'saving': '保存中…',
+        'discard': '放弃',
+        'reset': '恢复默认',
+        'overridden': '已覆盖',
+        'unavailable': '当前不可用',
+        'readOnly': '该配置由更高层提供，无法在此修改。',
+        'saveFailed': '保存失败',
+        'on': '开',
+        'off': '关',
+      },
+      en: {
+        'meter.label': 'FreeHand',
+        'meter.context': 'context',
+        'meter.turn': 'turn {turn}',
+        'meter.in': 'in',
+        'meter.out': 'out',
+        'meter.cached': 'cached',
+        'meter.elapsed': '{minutes} min',
+        'meter.title': 'FreeHand meter: context, tokens, cost, and elapsed time',
+        'summary': 'Runs this session in FreeHand minimal mode.',
+        'prompt': 'System prompt',
+        'promptHint': 'Blank uses the built-in ~170-word prompt; text replaces it whole.',
+        'promptPlaceholder': 'Blank uses the built-in prompt',
+        'allowedTools': 'Allowed tools',
+        'allowedToolsHint': 'Comma separated. Names the routed executor does not expose are skipped.',
+        'showMeter': 'Show the meter',
+        'showMeterHint': 'Show context, tokens, cost, and elapsed time above the composer.',
+        'meterNote': 'Model-visible meter line',
+        'meterNoteHint': 'Append one [harness] meter line to the conversation each turn.',
+        'dropAgentInstructions': 'Drop AGENTS.md',
+        'dropAgentInstructionsHint': 'Keep agent-instruction messages out of model steps. Applies only to steps entering from now on.',
+        'priceInput': 'Input price',
+        'priceInputHint': 'Price per million uncached input tokens; all zeros hide cost.',
+        'priceCached': 'Cached price',
+        'priceCachedHint': 'Price per million cached input tokens.',
+        'priceOutput': 'Output price',
+        'priceOutputHint': 'Price per million output tokens.',
+        'currency': 'Currency',
+        'currencyHint': 'Currency symbol the cost reading uses.',
+        'save': 'Save',
+        'saving': 'Saving…',
+        'discard': 'Discard',
+        'reset': 'Reset',
+        'overridden': 'Overridden',
+        'unavailable': 'Unavailable',
+        'readOnly': 'A higher layer supplies this value; it cannot be edited here.',
+        'saveFailed': 'Save failed',
+        'on': 'On',
+        'off': 'Off',
+      },
+    }
+
+    const STYLES = [
+      '.freehand-dock{box-sizing:border-box;width:100%;max-width:calc(var(--dsh-composer-card-max-width) - 4 * var(--dsh-composer-dock-inset));margin:0 auto 6px;display:flex;align-items:center;gap:8px;padding:0 4px;font-size:11px;line-height:16px;color:var(--dsw-alias-label-tertiary)}',
+      '.freehand-dock-badge{flex:none;font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border-radius:4px;color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover-solid)}',
+      '.freehand-dock-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}',
+      '.freehand-dock-meta>span+span::before{content:" · ";color:var(--dsw-alias-label-quaternary,var(--dsw-alias-label-tertiary))}',
+      '.freehand-field{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:.5px solid var(--dsw-alias-border-l2)}',
+      '.freehand-field:first-child{padding-top:0;border-top:none}',
+      '.freehand-label{font-size:13px;font-weight:500;line-height:1.5;color:var(--dsw-alias-label-primary)}',
+      '.freehand-hint{margin:0;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-tertiary)}',
+      '.freehand-textarea{box-sizing:border-box;width:100%;min-height:104px;resize:vertical;padding:8px 10px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-l1,transparent);color:var(--dsw-alias-label-primary);font-family:var(--dsw-font-mono);font-size:12px;line-height:1.6}',
+      '.freehand-select{box-sizing:border-box;height:32px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-l1,transparent);color:var(--dsw-alias-label-primary);font-size:13px}',
+      '.freehand-switch{display:flex;align-items:center;gap:8px}',
+      '.freehand-switch>.freehand-label{flex:1;min-width:0}',
+    ].join('\n')
+
+    /** Install the stylesheet once and remove it with the owning effect. */
+    function installStyles() {
+      if (typeof document === 'undefined') return () => {}
+      for (const stale of document.querySelectorAll('style[data-dsh-freehand-style]')) stale.remove()
+      const element = document.createElement('style')
+      element.setAttribute('data-dsh-freehand-style', '')
+      element.textContent = STYLES
+      document.head.appendChild(element)
+      return () => { element.remove() }
+    }
+
+    /**
+     * Compact a token count for the strip: 950, 12.1k, 3.4M.
+     * @param {number} value Token count.
+     * @returns {string} The short form.
+     */
+    function compactTokens(value) {
+      const count = Number.isFinite(value) ? Math.max(0, value) : 0
+      if (count < 1000) return String(Math.round(count))
+      if (count < 1_000_000) return (count / 1000).toFixed(1) + 'k'
+      return (count / 1_000_000).toFixed(1) + 'M'
+    }
+
+    /**
+     * Price one cumulative usage the same way the Host builds the model line.
+     * @param {{ inputTokens: number, cachedTokens: number, outputTokens: number }} usage Cumulative usage.
+     * @param {object} config Row Config values.
+     * @returns {{ symbol: string, text: string }|undefined} Rendered cost, absent when unpriced.
+     */
+    function formatCost(usage, config) {
+      const input = Number(config.priceInput) || 0
+      const cached = Number(config.priceCached) || 0
+      const output = Number(config.priceOutput) || 0
+      if (input === 0 && cached === 0 && output === 0) return undefined
+      const cost = (usage.inputTokens * input + usage.cachedTokens * cached + usage.outputTokens * output) / 1_000_000
+      const symbol = config.currency === 'CNY' ? '\u00A5' : '$'
+      return { symbol, text: cost > 0 && cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2) }
+    }
+
+    /**
+     * Read the row Config as the Host currently serves it.
+     * @param {object} ctx Client context.
+     * @returns {object} Config values, or an empty object when unreadable.
+     */
+    function readConfig(ctx) {
+      try {
+        const form = ctx.configForms?.get?.(CONFIG_NAMESPACE)
+        const snapshot = form?.state ?? form?.snapshot ?? form?.getSnapshot?.()
+        const value = snapshot?.value
+        return value !== null && typeof value === 'object' ? value : {}
+      } catch {
+        return {}
+      }
+    }
+
+    /** The meter strip above the composer. */
+    function FreehandMeter(props) {
+      const { t, ctx } = props
+      const value = props.useProjection(PROJECTION_KEY)
+      const pressure = props.useProjection('contextPressure')
+      if (value === undefined || value === null || value.active !== true) return null
+      const config = readConfig(ctx)
+      if (config.showMeter === false) return null
+      const contextTokens = pressure?.projectedTokens ?? pressure?.pressureTokens
+      const window = pressure?.contextWindow
+      const percent = Number.isFinite(contextTokens) && Number.isFinite(window) && window > 0
+        ? '(' + Math.round((contextTokens / window) * 100) + '%)'
+        : undefined
+      const context = Number.isFinite(contextTokens)
+        ? t('meter.context') + ' ' + compactTokens(contextTokens)
+          + (Number.isFinite(window) && window > 0 ? '/' + compactTokens(window) + ' ' + percent : '')
+        : undefined
+      const tokens = t('meter.in') + ' ' + compactTokens(value.inputTokens)
+        + ' (' + t('meter.cached') + ' ' + compactTokens(value.cachedTokens) + ') '
+        + t('meter.out') + ' ' + compactTokens(value.outputTokens)
+      const cost = formatCost(value, config)
+      const elapsed = value.startedAt === null
+        ? undefined
+        : t('meter.elapsed', { minutes: Math.max(0, (Date.now() - value.startedAt) / 60_000).toFixed(1) })
+      const parts = [t('meter.turn', { turn: value.turns }), context, tokens,
+        cost === undefined ? undefined : cost.symbol + cost.text, elapsed]
+      return h('div', {
+        className: 'freehand-dock',
+        'data-freehand': 'meter',
+        title: t('meter.title'),
+        'aria-label': t('meter.title'),
+      },
+        h('span', { className: 'freehand-dock-badge', 'aria-hidden': 'true' }, t('meter.label')),
+        h('span', { className: 'freehand-dock-meta' },
+          parts.filter(part => part !== undefined).map((part, index) => h('span', { key: index }, part))))
+    }
+
+    /** One text field row. */
+    function textField(props, t, name, extra) {
+      return h(ui.SettingsValueField, {
+        id: 'freehand-' + name,
+        label: t(name),
+        hint: t(name + 'Hint'),
+        overriddenLabel: t('overridden'),
+        resetLabel: t('reset'),
+        disabled: !props.usable,
+        ...extra,
+        ...props.state[name],
+        onEdit: (text) => { props.edit(name, text) },
+        onReset: () => { props.resetField(name) },
+      })
+    }
+
+    /** One boolean row with the shared switch. */
+    function switchRow(props, t, name) {
+      const on = props.state[name].text !== 'off'
+      return h('div', { className: 'freehand-field' },
+        h('div', { className: 'freehand-switch' },
+          h('span', { className: 'freehand-label' }, t(name)),
+          h(ui.Switch, {
+            checked: on,
+            label: t(name),
+            disabled: !props.usable,
+            onChange: (next) => { props.edit(name, next ? 'on' : 'off') },
+          })),
+        h('p', { className: 'freehand-hint' }, t(name + 'Hint')))
+    }
+
+    /** The row's Plugins page. */
+    function FreehandPage(props) {
+      const { t } = props
+      if (props.view === 'summary') return t('summary')
+      const state = props.useFreehandForm((snapshot) => snapshot)
+      const usable = state.writable
+      const bound = { ...props, state, usable }
+      return h(ui.SettingsForm, {
+        labels: {
+          unavailable: t('unavailable'),
+          readOnly: t('readOnly'),
+          saveFailed: t('saveFailed'),
+          save: t('save'),
+          saving: t('saving'),
+        },
+        state,
+        onSave: props.save,
+        onDiscard: props.discard,
+      },
+        h('div', { className: 'freehand-field' },
+          h('label', { className: 'freehand-label', htmlFor: 'freehand-prompt' }, t('prompt')),
+          h('textarea', {
+            id: 'freehand-prompt',
+            className: 'freehand-textarea',
+            value: state.prompt.text,
+            disabled: !usable,
+            placeholder: t('promptPlaceholder'),
+            onChange: (event) => { props.edit('prompt', event.target.value) },
+          }),
+          h('p', { className: 'freehand-hint' }, t('promptHint'))),
+        textField(bound, t, 'allowedTools'),
+        switchRow(bound, t, 'showMeter'),
+        switchRow(bound, t, 'meterNote'),
+        switchRow(bound, t, 'dropAgentInstructions'),
+        textField(bound, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+        textField(bound, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
+        textField(bound, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+        h('div', { className: 'freehand-field' },
+          h('label', { className: 'freehand-label', htmlFor: 'freehand-currency' }, t('currency')),
+          h('select', {
+            id: 'freehand-currency',
+            className: 'freehand-select',
+            value: state.currency.text === 'CNY' ? 'CNY' : 'USD',
+            disabled: !usable,
+            onChange: (event) => { props.edit('currency', event.target.value) },
+          },
+            h('option', { value: 'USD' }, 'USD'),
+            h('option', { value: 'CNY' }, 'CNY')),
+          h('p', { className: 'freehand-hint' }, t('currencyHint'))))
+    }
+
+    /** Form field specs: staged text that parses to the Config value on save. */
+    const booleanSpec = (field) => ({
+      field,
+      format: (value) => value === false ? 'off' : 'on',
+      parse: (text) => text === 'on' ? { kind: 'set', value: true } : text === 'off' ? { kind: 'set', value: false } : undefined,
+    })
+    const priceSpec = (field) => ({
+      field,
+      format: (value) => String(typeof value === 'number' ? value : 0),
+      parse: (text) => {
+        const value = Number(text.trim())
+        return Number.isFinite(value) && value >= 0 ? { kind: 'set', value } : undefined
+      },
+    })
+    const textSpec = (field) => ({
+      field,
+      format: (value) => typeof value === 'string' ? value : '',
+      parse: (text) => ({ kind: 'set', value: text }),
+    })
+
+    /**
+     * Register dictionaries, styles, the meter strip, and the row config page.
+     * @param {object} ctx Client plugin context.
+     */
+    function apply(ctx) {
+      ctx.effect(() => ctx.locale.register(NS, DICT), NS + ': dictionaries')
+      const t = ctx.locale.bind(NS)
+      ctx.effect(() => installStyles(), NS + ': styles')
+
+      ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+        name: 'conversation.input.dock',
+        id: 'freehand-meter',
+        order: 5,
+        locale: NS,
+      }, (props) => h(FreehandMeter, { ...props, ctx, t })))
+
+      const form = new ui.SettingsFormModel(ctx.configForms.get(CONFIG_NAMESPACE), [
+        textSpec('prompt'),
+        textSpec('allowedTools'),
+        booleanSpec('showMeter'),
+        booleanSpec('meterNote'),
+        booleanSpec('dropAgentInstructions'),
+        priceSpec('priceInput'),
+        priceSpec('priceCached'),
+        priceSpec('priceOutput'),
+        textSpec('currency'),
+      ])
+      const store = form.bind(() => ({
+        ...form.shell(),
+        prompt: form.field('prompt'),
+        allowedTools: form.field('allowedTools'),
+        showMeter: form.field('showMeter'),
+        meterNote: form.field('meterNote'),
+        dropAgentInstructions: form.field('dropAgentInstructions'),
+        priceInput: form.field('priceInput'),
+        priceCached: form.field('priceCached'),
+        priceOutput: form.field('priceOutput'),
+        currency: form.field('currency'),
+      }))
+      ctx.effect(() => () => form.dispose(), NS + ': config form')
+
+      ctx.effect(() => ctx.configForms.whileServed([ROW_ID], () => ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+        name: 'plugins.row.config',
+        key: `${PKG}#${ROW_ID}`,
+        locale: NS,
+        inject: () => {
+          const actions = form.actions()
+          return { hooks: { freehandForm: store }, ...actions }
+        },
+      }, FreehandPage))), NS + ': config page')
+    }
+
+    return {
+      inject: ['slots', 'locale', 'configForms'],
+      apply,
+      /** Pure helpers used by the package tests. */
+      __internals: {
+        DICT,
+        PROJECTION_KEY,
+        ROW_ID,
+        PKG,
+        compactTokens,
+        formatCost,
+        readConfig,
+        FreehandMeter,
+        FreehandPage,
+        installStyles,
+      },
+    }
+  },
+})

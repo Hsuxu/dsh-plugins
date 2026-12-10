@@ -1,0 +1,97 @@
+# dsh-freehand
+
+**English** | [简体中文](README.zh.md)
+
+A FreeHand-style minimal agent mode for one DeepSeek Harness Session. While it
+is on, the Session sends a single ~150-word system prompt, sees one `bash` tool,
+skips `AGENTS.md`, and gets a `[harness]` meter line each turn with context,
+tokens, cost, and elapsed time. `/freehand` toggles it; the plugin page under
+Plugins configures it.
+
+The idea is from Microsoft's [FreeHand](https://github.com/microsoft/FreeHand)
+harness and the paper [Freehand: The Bitter Lesson Comes to Agent
+Harnesses](https://arxiv.org/abs/2612.02442): a harness should decide as little
+as possible on the model's behalf. Preset workflows help weaker models and hold
+frontier ones back.
+
+## What it does
+
+- `/freehand [on|off|status]` enters, leaves, or reports the mode for the current
+  Session. With no argument it toggles.
+- The system prompt is replaced for that Session only, through the
+  `system-prompt/assemble` waterfall.
+- The visible tool set is narrowed to `bash` (configurable) with the scoped tool
+  restriction; names the routed executor does not expose are skipped.
+- `AGENTS.md` and other `agent-instructions` messages are dropped from steps
+  entering the model.
+- One `[harness] turn N | context X / W tokens | total in … (cached …) out … |
+  $… | … min elapsed` line is appended at the start of each turn, and the same
+  numbers render in a strip above the composer.
+- The mode is recorded in the Session log, so resume and fork restore it.
+- Every number is configurable on the row's page under Plugins → the row's
+  **Configure** control.
+
+See [docs/DETAIL.md](docs/DETAIL.md) for the behavior and the exact limits.
+
+## Install
+
+From this repository checkout:
+
+```sh
+dsh plugin --profile web add link:./packages/freehand
+```
+
+Then open Plugins, switch `dsh-freehand` on, and reload the page.
+
+## Configuration
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `prompt` | `''` | System prompt sent in the mode; blank uses the built-in prompt. |
+| `allowedTools` | `'bash'` | Comma-separated tools the model may see; unknown names are skipped. |
+| `showMeter` | `true` | Show the context/token/cost/elapsed strip above the composer. |
+| `meterNote` | `true` | Append one `[harness]` meter line to the model-visible conversation each turn. |
+| `dropAgentInstructions` | `true` | Keep `AGENTS.md` messages out of model steps. |
+| `priceInput` | `0` | Uncached input price per million tokens; 0 hides cost when all prices are 0. |
+| `priceCached` | `0` | Cached input price per million tokens. |
+| `priceOutput` | `0` | Output price per million tokens. |
+| `currency` | `'USD'` | `USD` or `CNY`; the meter renders `$` or `¥`. |
+
+Fields are volatile: a save applies to the next turn without reloading the row.
+They can also be edited in the profile's `cordis.patch.yml`:
+
+```yaml
+- insert:
+    - id: freehand
+      name: dsh-freehand
+      config:
+        allowedTools: bash
+        priceInput: 0.27
+        priceCached: 0.07
+        priceOutput: 1.1
+        currency: USD
+```
+
+## Permissions
+
+The Host half registers one Session projection, one `/freehand` command, an
+agent-scoped prompt waterfall, an agent-scoped pre-step listener, a scoped tool
+restriction, and reads the optional `tokenMeter` service. It does not execute
+commands, read files, or call a model itself. The Browser half registers a
+composer strip and the row's configuration page.
+
+## Limitations
+
+- A preset that declares its own complete prompt section (`minimal`) keeps that
+  prompt: the waterfall cannot replace it. The rest of the mode still applies.
+- Under the PTC preset the transport tool is `run_code`, which cannot be
+  restricted, so the tool set is not narrowed there.
+- `AGENTS.md` content already admitted before `/freehand on` stays in history;
+  the drop only affects steps entering from then on.
+- Automatic compaction is deployment configuration (`dsh-compaction-basic`);
+  it cannot be disabled per Session. The prompt says so instead of pretending
+  the model can edit its context.
+- Cost is a user-supplied estimate, not a bill.
+- Subagents are separate Sessions and are unaffected.
+- Reloading the plugin does not re-assemble the mode on agents that are already
+  live; send `/freehand on` again in those Sessions.
