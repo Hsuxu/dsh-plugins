@@ -81,8 +81,6 @@ window.__ModuleLoader__.load({
         'save': '保存',
         'saving': '保存中…',
         'discard': '放弃',
-        'reset': '恢复默认',
-        'overridden': '已覆盖',
         'unavailable': '当前不可用',
         'readOnly': '该配置由更高层提供，无法在此修改。',
         'saveFailed': '保存失败',
@@ -136,8 +134,6 @@ window.__ModuleLoader__.load({
         'save': 'Save',
         'saving': 'Saving…',
         'discard': 'Discard',
-        'reset': 'Reset',
-        'overridden': 'Overridden',
         'unavailable': 'Unavailable',
         'readOnly': 'A higher layer supplies this value; it cannot be edited here.',
         'saveFailed': 'Save failed',
@@ -165,6 +161,8 @@ window.__ModuleLoader__.load({
       '.freehand-hint{margin:0;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-tertiary)}',
       '.freehand-textarea{box-sizing:border-box;width:100%;min-height:104px;resize:vertical;padding:8px 10px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-l1,transparent);color:var(--dsw-alias-label-primary);font-family:var(--dsw-font-mono);font-size:12px;line-height:1.6}',
       '.freehand-select{box-sizing:border-box;height:32px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-l1,transparent);color:var(--dsw-alias-label-primary);font-size:13px}',
+      '.freehand-input{box-sizing:border-box;width:100%;max-width:240px;height:32px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-l1,transparent);color:var(--dsw-alias-label-primary);font-family:var(--dsw-font-mono);font-size:13px;font-variant-numeric:tabular-nums}',
+      '.freehand-input:disabled{opacity:.6}',
       '.freehand-switch{display:flex;align-items:center;gap:8px}',
       '.freehand-switch>.freehand-label{flex:1;min-width:0}',
       '.freehand-group{border-top:.5px solid var(--dsw-alias-border-l2);padding:12px 0}',
@@ -291,20 +289,27 @@ window.__ModuleLoader__.load({
       }, ...children)
     }
 
-    /** One text field row. */
-    function textField(props, t, name, extra) {
-      return h(ui.SettingsValueField, {
-        id: 'freehand-' + name,
-        label: t(name),
-        hint: t(name + 'Hint'),
-        overriddenLabel: t('overridden'),
-        resetLabel: t('reset'),
-        disabled: !props.usable,
-        ...extra,
-        ...props.state[name],
-        onEdit: (text) => { props.edit(name, text) },
-        onReset: () => { props.resetField(name) },
-      })
+    /**
+     * One editable numeric row. A plain controlled input keeps the field
+     * obviously editable in every context, including inside the collapsed cost
+     * group, and edits stage through the shared form model like the prompt.
+     */
+    function numberField(props, t, name, extra) {
+      return h('div', { className: 'freehand-field' },
+        h('label', { className: 'freehand-label', htmlFor: 'freehand-' + name }, t(name)),
+        h('input', {
+          id: 'freehand-' + name,
+          className: 'freehand-input',
+          type: 'text',
+          inputMode: 'decimal',
+          autoComplete: 'off',
+          spellCheck: false,
+          value: props.state[name].text,
+          placeholder: extra?.placeholder ?? '0',
+          disabled: !props.usable,
+          onChange: (event) => { props.edit(name, event.target.value) },
+        }),
+        h('p', { className: 'freehand-hint' }, t(name + 'Hint')))
     }
 
     /** One boolean row with the shared switch. */
@@ -390,11 +395,11 @@ window.__ModuleLoader__.load({
           h('span', { className: 'freehand-group-meta' }, meta)),
         h('div', { className: 'freehand-group-body' },
           h('p', { className: 'freehand-hint' }, t('costGroupHint')),
-          textField(props, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(props, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(props, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          numberField(props, t, 'priceInput', { placeholder: '0' }),
+          numberField(props, t, 'priceCached', { placeholder: '0' }),
+          numberField(props, t, 'priceOutput', { placeholder: '0' }),
           currencyField(props, t),
-          textField(props, t, 'maxCostUsd', { placeholder: '0', invalidLabel: t('saveFailed') })))
+          numberField(props, t, 'maxCostUsd', { placeholder: '0' })))
     }
 
     /** The Settings panel's FreeHand page. */
@@ -434,8 +439,8 @@ window.__ModuleLoader__.load({
           switchRow(bound, t, 'dropAgentInstructions'),
           selectField(bound, t, 'meterStyle', ['compact', 'wide']),
           costGroup(bound, t),
-          textField(bound, t, 'maxTurns', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(bound, t, 'contextWindowOverride', { placeholder: '0', invalidLabel: t('saveFailed') })))
+          numberField(bound, t, 'maxTurns', { placeholder: '0' }),
+          numberField(bound, t, 'contextWindowOverride', { placeholder: '0' })))
     }
 
     /** Form field specs: staged text that parses to the Config value on save. */

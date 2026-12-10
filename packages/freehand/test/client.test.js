@@ -18,7 +18,6 @@ const React = {
 /** Primitive stand-ins: each renders a marker element the tests can inspect. */
 const ui = {
   SettingsForm: function SettingsForm() {},
-  SettingsValueField: function SettingsValueField() {},
   Switch: function Switch() {},
   SettingsFormModel: class SettingsFormModel {
     constructor(form, specs) {
@@ -283,11 +282,13 @@ test('the Settings page renders its title and the eight fields, without a tool l
     maxTurns: { text: '0' },
     contextWindowOverride: { text: '0' },
   }
+  const edits = []
   const props = {
     ...page.options.inject(),
     t: (key) => 'T:' + key,
     useFreehandForm: (selector) => selector(state),
   }
+  props.edit = (name, text) => { edits.push([name, text]) }
   const pageElement = page.component(props)
   assert.equal(pageElement.type, 'section')
   assert.equal(pageElement.props.className, 'freehand-page')
@@ -302,8 +303,10 @@ test('the Settings page renders its title and the eight fields, without a tool l
   // The resolved Config value (the built-in prompt by default) is what the box shows.
   assert.equal(textarea.props.value, 'You are a coding agent.\nTool: bash.')
   assert.equal(typeof textarea.props.onChange, 'function')
-  // Two numeric fields stay on the page; the cost fields live in the group.
-  assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 2)
+  // Two editable numeric inputs stay on the page; the cost fields live in the group.
+  const topInputs = form.children.filter(child => child.children?.[1]?.type === 'input')
+  assert.deepEqual(topInputs.map(child => child.children[1].props.id),
+    ['freehand-maxTurns', 'freehand-contextWindowOverride'])
   assert.equal(form.children.filter(child => child.type === 'div' && child.children?.[0]?.type === 'div').length, 3)
   const selects = form.children.filter(child => child.type === 'div' && child.children?.[1]?.type === 'select')
   assert.equal(selects.length, 1)
@@ -319,9 +322,18 @@ test('the Settings page renders its title and the eight fields, without a tool l
   const body = group.children[1]
   assert.equal(body.props.className, 'freehand-group-body')
   assert.equal(body.children[0].children[0], 'T:costGroupHint')
-  assert.equal(body.children.filter(child => child.type === ui.SettingsValueField).length, 4)
-  const currencyRow = body.children.find(child => child.type === 'div')
+  const inputs = body.children.filter(child => child.children?.[1]?.type === 'input')
+  assert.deepEqual(inputs.map(child => child.children[1].props.id), [
+    'freehand-priceInput', 'freehand-priceCached', 'freehand-priceOutput', 'freehand-maxCostUsd',
+  ])
+  const currencyRow = body.children.find(child => child.children?.[1]?.type === 'select')
   assert.equal(currencyRow.children[1].props.id, 'freehand-currency')
+  // Every expanded field is a plain controlled input: typing stages through edit().
+  const priceInput = inputs[0]
+  assert.equal(priceInput.children[1].props.value, '0')
+  priceInput.children[1].props.onChange({ target: { value: '0.5' } })
+  assert.deepEqual(edits, [['priceInput', '0.5']])
+  assert.equal(priceInput.children[1].props.disabled, false)
   assert.equal(pageElement.children.length, 3)
 })
 
