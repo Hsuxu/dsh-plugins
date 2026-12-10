@@ -64,7 +64,9 @@ Then open Plugins, switch `dsh-freehand` on, and reload the page. Its page is
 The tool set is not configurable: the mode always keeps the single `bash` tool.
 Turning the mode itself on or off is a Session action (`/freehand`), not a
 setting. Budgets warn rather than stop: DSH would otherwise swallow the user's
-message, so the model is told to wrap up instead.
+message, so the model is told to wrap up instead. The four cost fields sit in a
+collapsed **Model cost** group on the page, whose summary shows the current
+prices (or "not set").
 
 Fields are volatile: a save applies to the next turn without reloading the row.
 They can also be edited in the profile's `cordis.patch.yml`:

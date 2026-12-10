@@ -302,15 +302,56 @@ test('the Settings page renders its title and the eight fields, without a tool l
   // The resolved Config value (the built-in prompt by default) is what the box shows.
   assert.equal(textarea.props.value, 'You are a coding agent.\nTool: bash.')
   assert.equal(typeof textarea.props.onChange, 'function')
-  // Six numeric fields (three prices, cost budget, turn budget, context window);
-  // the tool list is not configurable.
-  assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 6)
+  // Two numeric fields stay on the page; the cost fields live in the group.
+  assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 2)
   assert.equal(form.children.filter(child => child.type === 'div' && child.children?.[0]?.type === 'div').length, 3)
   const selects = form.children.filter(child => child.type === 'div' && child.children?.[1]?.type === 'select')
-  assert.equal(selects.length, 2)
-  assert.deepEqual(selects.map(child => child.children[1].props.id), ['freehand-meterStyle', 'freehand-currency'])
+  assert.equal(selects.length, 1)
+  assert.equal(selects[0].children[1].props.id, 'freehand-meterStyle')
   assert.deepEqual(flatten(selects[0].children[1].children).map(option => option.props.value), ['compact', 'wide'])
+
+  const group = form.children.find(child => child.type === 'details')
+  assert.equal(group.props.className, 'freehand-group')
+  // No `open` prop: the group starts collapsed and the browser owns the toggle.
+  assert.equal('open' in group.props, false)
+  assert.equal(group.children[0].children[0].children[0], 'T:costGroup')
+  assert.equal(group.children[0].children[1].children[0], 'T:costUnset')
+  const body = group.children[1]
+  assert.equal(body.props.className, 'freehand-group-body')
+  assert.equal(body.children[0].children[0], 'T:costGroupHint')
+  assert.equal(body.children.filter(child => child.type === ui.SettingsValueField).length, 4)
+  const currencyRow = body.children.find(child => child.type === 'div')
+  assert.equal(currencyRow.children[1].props.id, 'freehand-currency')
   assert.equal(pageElement.children.length, 3)
+})
+
+test('the cost group summarizes the prices it holds', () => {
+  const exported = loadClient().factory(requireStub)
+  const { ctx, registrations } = createCtx()
+  exported.apply(ctx)
+  const page = registrations.find(registration => registration.options.name === 'settings.section')
+  const state = {
+    writable: true,
+    prompt: { text: '' },
+    showMeter: { text: 'on' },
+    meterNote: { text: 'on' },
+    dropAgentInstructions: { text: 'on' },
+    meterStyle: { text: 'compact' },
+    priceInput: { text: '0.27' },
+    priceCached: { text: '0.07' },
+    priceOutput: { text: '1.1' },
+    currency: { text: 'CNY' },
+    maxCostUsd: { text: '5' },
+    maxTurns: { text: '0' },
+    contextWindowOverride: { text: '0' },
+  }
+  const props = {
+    ...page.options.inject(),
+    t: (key) => 'T:' + key,
+    useFreehandForm: (selector) => selector(state),
+  }
+  const group = page.component(props).children[2].children.find(child => child.type === 'details')
+  assert.equal(group.children[0].children[1].children[0], '\u00A50.27 / 0.07 / 1.1')
 })
 
 test('both dictionaries describe the mode', () => {
@@ -318,7 +359,8 @@ test('both dictionaries describe the mode', () => {
   for (const language of ['en', 'zh']) {
     assert.ok(DICT[language], 'missing dictionary for ' + language)
     for (const key of ['pageTitle', 'pageDesc', 'prompt', 'showMeter', 'meterNote', 'dropAgentInstructions',
-      'meterStyle', 'maxCostUsd', 'maxTurns', 'contextWindowOverride', 'currency', 'save']) {
+      'meterStyle', 'costGroup', 'costGroupHint', 'costUnset', 'maxCostUsd', 'maxTurns',
+      'contextWindowOverride', 'currency', 'save']) {
       assert.equal(typeof DICT[language][key], 'string')
       assert.ok(DICT[language][key].length > 0)
     }

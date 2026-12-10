@@ -55,6 +55,9 @@ window.__ModuleLoader__.load({
         'meterStyleHint': '紧凑一行，或在下方额外显示一条上下文占比进度条。',
         'compact': '紧凑',
         'wide': '宽条',
+        'costGroup': '模型费用',
+        'costGroupHint': '按百万 token 的单价估算成本；三项全为 0 时读数条不显示费用。这里也可以设置会话成本上限。',
+        'costUnset': '未设置（不显示费用）',
         'priceInput': '输入单价',
         'priceInputHint': '每百万未缓存输入 token 的价格；全为 0 时隐藏成本。',
         'priceCached': '缓存单价',
@@ -113,6 +116,9 @@ window.__ModuleLoader__.load({
         'meterStyleHint': 'One compact line, or a line plus a context-occupancy bar below it.',
         'compact': 'Compact',
         'wide': 'Wide',
+        'costGroup': 'Model cost',
+        'costGroupHint': 'Prices per million tokens; with all three at zero the meter hides cost. The Session cost budget also lives here.',
+        'costUnset': 'Not set (cost hidden)',
         'priceInput': 'Input price',
         'priceInputHint': 'Price per million uncached input tokens; all zeros hide cost.',
         'priceCached': 'Cached price',
@@ -161,6 +167,14 @@ window.__ModuleLoader__.load({
       '.freehand-select{box-sizing:border-box;height:32px;padding:0 8px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-l1,transparent);color:var(--dsw-alias-label-primary);font-size:13px}',
       '.freehand-switch{display:flex;align-items:center;gap:8px}',
       '.freehand-switch>.freehand-label{flex:1;min-width:0}',
+      '.freehand-group{border-top:.5px solid var(--dsw-alias-border-l2);padding:12px 0}',
+      '.freehand-group-head{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none;font-size:13px;font-weight:500;line-height:1.5;color:var(--dsw-alias-label-primary)}',
+      '.freehand-group-head::-webkit-details-marker{display:none}',
+      '.freehand-group-head::before{content:"\\25B8";flex:none;font-size:10px;color:var(--dsw-alias-label-tertiary);transition:transform .15s}',
+      '.freehand-group[open] .freehand-group-head::before{transform:rotate(90deg)}',
+      '.freehand-group-title{flex:none}',
+      '.freehand-group-meta{min-width:0;margin-left:auto;font-size:11px;font-weight:400;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}',
+      '.freehand-group-body{margin-top:4px}',
     ].join('\n')
 
     /** Install the stylesheet once and remove it with the owning effect. */
@@ -341,6 +355,48 @@ window.__ModuleLoader__.load({
         h('p', { className: 'freehand-hint' }, t(name + 'Hint')))
     }
 
+    /** The currency selector row. */
+    function currencyField(props, t) {
+      return h('div', { className: 'freehand-field' },
+        h('label', { className: 'freehand-label', htmlFor: 'freehand-currency' }, t('currency')),
+        h('select', {
+          id: 'freehand-currency',
+          className: 'freehand-select',
+          value: props.state.currency.text === 'CNY' ? 'CNY' : 'USD',
+          disabled: !props.usable,
+          onChange: (event) => { props.edit('currency', event.target.value) },
+        },
+          h('option', { value: 'USD' }, 'USD'),
+          h('option', { value: 'CNY' }, 'CNY')),
+        h('p', { className: 'freehand-hint' }, t('currencyHint')))
+    }
+
+    /**
+     * The collapsed Model-cost group: pricing, currency, and the cost budget.
+     * A native `<details>` keeps the page short without owning open state, so a
+     * form re-render never fights the user's toggle.
+     */
+    function costGroup(props, t) {
+      const { state } = props
+      const symbol = state.currency.text === 'CNY' ? '\u00A5' : '$'
+      const priced = ['priceInput', 'priceCached', 'priceOutput']
+        .some(name => Number(state[name].text) > 0)
+      const meta = priced
+        ? symbol + state.priceInput.text + ' / ' + state.priceCached.text + ' / ' + state.priceOutput.text
+        : t('costUnset')
+      return h('details', { className: 'freehand-group' },
+        h('summary', { className: 'freehand-group-head' },
+          h('span', { className: 'freehand-group-title' }, t('costGroup')),
+          h('span', { className: 'freehand-group-meta' }, meta)),
+        h('div', { className: 'freehand-group-body' },
+          h('p', { className: 'freehand-hint' }, t('costGroupHint')),
+          textField(props, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(props, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          textField(props, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          currencyField(props, t),
+          textField(props, t, 'maxCostUsd', { placeholder: '0', invalidLabel: t('saveFailed') })))
+    }
+
     /** The Settings panel's FreeHand page. */
     function FreehandSettingsPage(props) {
       const { t } = props
@@ -377,24 +433,9 @@ window.__ModuleLoader__.load({
           switchRow(bound, t, 'meterNote'),
           switchRow(bound, t, 'dropAgentInstructions'),
           selectField(bound, t, 'meterStyle', ['compact', 'wide']),
-          textField(bound, t, 'priceInput', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(bound, t, 'priceCached', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(bound, t, 'priceOutput', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(bound, t, 'maxCostUsd', { placeholder: '0', invalidLabel: t('saveFailed') }),
+          costGroup(bound, t),
           textField(bound, t, 'maxTurns', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          textField(bound, t, 'contextWindowOverride', { placeholder: '0', invalidLabel: t('saveFailed') }),
-          h('div', { className: 'freehand-field' },
-            h('label', { className: 'freehand-label', htmlFor: 'freehand-currency' }, t('currency')),
-            h('select', {
-              id: 'freehand-currency',
-              className: 'freehand-select',
-              value: state.currency.text === 'CNY' ? 'CNY' : 'USD',
-              disabled: !usable,
-              onChange: (event) => { props.edit('currency', event.target.value) },
-            },
-              h('option', { value: 'USD' }, 'USD'),
-              h('option', { value: 'CNY' }, 'CNY')),
-            h('p', { className: 'freehand-hint' }, t('currencyHint')))))
+          textField(bound, t, 'contextWindowOverride', { placeholder: '0', invalidLabel: t('saveFailed') })))
     }
 
     /** Form field specs: staged text that parses to the Config value on save. */

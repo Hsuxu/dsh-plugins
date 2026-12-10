@@ -50,6 +50,9 @@ FreeHand 模式是插件自有的按会话状态，而不是 agent preset：DSH 
 并在给模型看的 `[harness]` 行末尾追加 `! over budget` 或 `! turn limit reached`。
 预算只提示、不硬中断：在 DSH 里拒绝一个步骤会让用户的消息无声消失，所以改为提醒模型收尾。
 
+价格三项、货币与成本上限收进默认折叠的「模型费用」分组，用原生 `<details>` 实现：
+分组不参与表单状态，重渲染不会与用户的展开/收起打架，标题右侧显示当前价格或「未设置」。
+
 ## 权限
 
 - `sessionProjections` — 注册 `freehand` 投影（必需）。

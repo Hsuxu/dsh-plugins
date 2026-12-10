@@ -62,6 +62,11 @@ the strip into a warning and appends `! over budget` or `! turn limit reached`
 to the model's meter line. Budgets warn instead of aborting the turn: a rejected
 step in DSH would swallow the user's message, so the model is asked to wrap up.
 
+The pricing fields, the currency, and the cost budget are folded into a
+collapsed **Model cost** group rendered as a native `<details>`; the group owns
+no form state, so a re-render never fights the user's toggle, and its summary
+shows the current prices or "not set".
+
 ## Permissions
 
 - `sessionProjections` — registers the `freehand` unit (required).
