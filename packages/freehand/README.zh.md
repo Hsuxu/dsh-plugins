@@ -38,7 +38,7 @@ dsh plugin --profile web add link:./packages/freehand
 
 | 键 | 默认值 | 需要设置？ | 含义 |
 | --- | --- | --- | --- |
-| `prompt` | `''` | 仅进阶 | 模式使用的系统提示词；留空使用内置提示词。 |
+| `prompt` | 内置提示词 | 仅进阶 | 模式发送的系统提示词。编辑框默认填入内置文本；清空则回退到内置提示词。 |
 | `showMeter` | `true` | 可选 | 在输入框上方显示上下文/token/成本/耗时读数条。 |
 | `meterNote` | `true` | 可选 | 每轮向模型可见的对话追加一行 `[harness]` 读数。 |
 | `dropAgentInstructions` | `true` | 可选 | 不把 `AGENTS.md` 消息送进模型步骤。 |

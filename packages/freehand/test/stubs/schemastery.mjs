@@ -3,10 +3,13 @@
  * `.description()` and `.volatile()` on its fields. Nothing here validates.
  */
 
-/** One chainable field node. */
+/** One chainable field node; `_default` records the value for assertions. */
 function field() {
   const node = {}
-  node.default = () => node
+  node.default = (value) => {
+    node._default = value
+    return node
+  }
   node.description = () => node
   node.volatile = () => node
   return node

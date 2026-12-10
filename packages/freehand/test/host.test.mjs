@@ -164,6 +164,11 @@ test('the plugin exports its name and a Config schema', () => {
   ])
 })
 
+test('the prompt field defaults to the built-in prompt so the editor shows it', () => {
+  assert.equal(Config.shape.prompt._default, FREEHAND_PROMPT)
+  assert.equal(Config.shape.prompt._default.split(/\s+/u).filter(Boolean).length > 100, true)
+})
+
 test('apply registers the projection and the /freehand command', async () => {
   const runtime = await setup()
   assert.equal(runtime.recorded.projections.length, 1)

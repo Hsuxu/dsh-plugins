@@ -48,7 +48,7 @@ Then open Plugins, switch `dsh-freehand` on, and reload the page. Its page is
 
 | Key | Default | Needs setting? | Meaning |
 | --- | --- | --- | --- |
-| `prompt` | `''` | Advanced only | System prompt sent in the mode; blank uses the built-in prompt. |
+| `prompt` | built-in prompt | Advanced only | The prompt the mode sends. The editor starts from the built-in text; clearing it falls back to the built-in prompt. |
 | `showMeter` | `true` | Optional | Show the context/token/cost/elapsed strip above the composer. |
 | `meterNote` | `true` | Optional | Append one `[harness]` meter line to the model-visible conversation each turn. |
 | `dropAgentInstructions` | `true` | Optional | Keep `AGENTS.md` messages out of model steps. |

@@ -51,6 +51,10 @@ The tool set is deliberately not configurable: the mode is defined by having
 exactly one shell tool. Pricing is user-supplied because DSH ships no pricing
 service.
 
+The prompt field's schema default is the built-in prompt itself, so the editor
+opens with the text the mode actually sends rather than an empty box; editing
+and saving replaces it whole, and clearing it falls back to the built-in prompt.
+
 ## Permissions
 
 - `sessionProjections` — registers the `freehand` unit (required).

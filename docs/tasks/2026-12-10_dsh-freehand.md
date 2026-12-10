@@ -41,6 +41,8 @@ DSH 0.2.2-rc.5 的关键约束（已核实源码）：
 - 移除 `allowedTools`：Host `Config` 删除该键，`lib/index.js` 用常量 `TOOL = 'bash'`，
   `normalizeOptions` 同步删除对应字段；工具集合不再可配置（首次发布，无旧配置残留）。
 - 设置页固定 8 项：提示词、三个开关、三个价格与货币；页面自带标题与说明。
+- 提示词字段的 schema 默认值改为内置提示词本身（`z.string().default(FREEHAND_PROMPT)`），
+  这样设置页的编辑框打开就是模式实际发送的文本，而不是空框加占位符；清空仍回退到内置。
 - 文档同步：README/README.zh 的参数表加「是否需要设置」列并删去 `allowedTools`，
   DETAIL/DETAIL.zh 增加「配置」小节。
 

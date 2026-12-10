@@ -21,7 +21,7 @@
 import z from '@deepseek-ai/schemastery'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { normalizeOptions } from './options.js'
-import { buildPrompt } from './prompt.js'
+import { FREEHAND_PROMPT, buildPrompt } from './prompt.js'
 import { formatMeterLine } from './meter.js'
 import {
   MODE_EVENT,
@@ -48,8 +48,11 @@ export const TOOL = 'bash'
  * the next turn without reloading the row.
  */
 export const Config = z.object({
-  prompt: z.string().default('')
-    .description('System prompt FreeHand mode sends; blank uses the built-in prompt.')
+  // The default IS the built-in prompt, so Settings → FreeHand shows the text
+  // the mode sends instead of an empty box with a placeholder. Clearing it
+  // still falls back to the built-in prompt.
+  prompt: z.string().default(FREEHAND_PROMPT)
+    .description('System prompt FreeHand mode sends; defaults to the built-in prompt.')
     .volatile(),
   showMeter: z.boolean().default(true)
     .description('Show the context, token, cost, and elapsed-time strip above the composer.')
@@ -305,7 +308,7 @@ export function apply(ctx, config) {
     lines.push(toolAvailable(agent)
       ? `Tools: ${TOOL}.`
       : `Tools: not narrowed (the routed executor does not expose \`${TOOL}\`).`)
-    lines.push(`Prompt: ${opts.prompt === '' ? 'built-in' : 'configured override'}.`)
+    lines.push(`Prompt: ${opts.prompt === '' || opts.prompt === FREEHAND_PROMPT ? 'built-in' : 'configured override'}.`)
     lines.push(`AGENTS.md: ${opts.dropAgentInstructions ? 'dropped from new steps' : 'kept'}.`)
     if (state.turns > 0) {
       lines.push(meterLine(session, state.turns, opts))

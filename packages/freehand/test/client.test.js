@@ -241,7 +241,7 @@ test('the Settings page renders its title and the eight fields, without a tool l
   const page = registrations.find(registration => registration.options.name === 'settings.section')
   const state = {
     writable: true,
-    prompt: { text: '' },
+    prompt: { text: 'You are a coding agent.\nTool: bash.' },
     showMeter: { text: 'on' },
     meterNote: { text: 'off' },
     dropAgentInstructions: { text: 'on' },
@@ -266,7 +266,8 @@ test('the Settings page renders its title and the eight fields, without a tool l
   const promptField = form.children.find(child => child.props?.className === 'freehand-field')
   const textarea = promptField.children[1]
   assert.equal(textarea.type, 'textarea')
-  assert.equal(textarea.props.value, '')
+  // The resolved Config value (the built-in prompt by default) is what the box shows.
+  assert.equal(textarea.props.value, 'You are a coding agent.\nTool: bash.')
   assert.equal(typeof textarea.props.onChange, 'function')
   // Three price fields; the tool list is not configurable.
   assert.equal(form.children.filter(child => child.type === ui.SettingsValueField).length, 3)
