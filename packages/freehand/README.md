@@ -8,11 +8,31 @@ skips `AGENTS.md`, and gets a `[harness]` meter line each turn with context,
 tokens, cost, and elapsed time. `/freehand` toggles it; **Settings → FreeHand**
 configures it.
 
-The idea is from Microsoft's [FreeHand](https://github.com/microsoft/FreeHand)
-harness and the paper [Freehand: The Bitter Lesson Comes to Agent
-Harnesses](https://arxiv.org/abs/2612.02442): a harness should decide as little
-as possible on the model's behalf. Preset workflows help weaker models and hold
-frontier ones back.
+## Origin and credits
+
+This package is an independent adaptation for DSH, not a port of Microsoft's
+FreeHand.
+
+- **Original harness** — [microsoft/FreeHand](https://github.com/microsoft/FreeHand):
+  one `bash` tool, a runtime description of roughly 200 words, a transcript the
+  model edits itself, and a meter it reads after every turn. It ships as
+  `freehand-ai` on PyPI for macOS and Linux.
+- **Paper** — "Freehand: The Bitter Lesson Comes to Agent Harnesses"
+  ([arXiv:2612.02442](https://arxiv.org/abs/2612.02442), Microsoft Research and
+  collaborators, December 2026). Its argument: the decisions a harness fixes
+  before it sees a task — prompt scaffolding, tool suites, compaction thresholds
+  — help weaker models and hold frontier ones back. Across eleven settings it
+  reports a 5.1-point average gain at 45% lower cost against each model's
+  first-party harness, while losing on lower-tier models.
+- **Reused here** — the prompt's stance and wording, adapted from
+  `src/freehand/prompt.md`; the single `bash` tool; and the per-turn meter line.
+- **Not reusable in DSH** — DSH has no public API for rewriting durable history,
+  so the model cannot edit its transcript; automatic compaction is deployment
+  configuration; and permissions stay DSH's own. The prompt states these facts
+  instead of promising otherwise.
+- **Attribution** — FreeHand is a Microsoft project; this package is not
+  affiliated with or endorsed by Microsoft. No FreeHand source code is copied:
+  only the prompt wording is adapted, with the differences above.
 
 ## What it does
 

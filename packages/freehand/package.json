@@ -1,6 +1,6 @@
 {
   "name": "dsh-freehand",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "private": true,
   "description": "FreeHand-style minimal agent mode for a DSH session: one bash tool, a ~170-word prompt, no AGENTS.md, and a context/cost meter, toggled by /freehand.",
   "type": "module",
