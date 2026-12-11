@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <title>FreeHand mode</title>
+  <rect x="4.5" y="5.5" width="27" height="25" rx="6" stroke="currentColor" stroke-width="2"/>
+  <path d="M13.5 9.5 9.5 18l4 8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M22.5 26.5l4-8.5-4-8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M18 12v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+</svg>
