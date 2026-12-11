@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" fill="none">
+  <rect width="640" height="300" rx="16" fill="#101418"/>
+  <rect x="24" y="24" width="592" height="252" rx="12" fill="#171c22" stroke="#2a323c"/>
+  <rect x="48" y="52" width="544" height="40" rx="8" fill="#1e242c"/>
+  <circle cx="68" cy="72" r="6" fill="#5ee6a8"/>
+  <rect x="84" y="66" width="120" height="12" rx="6" fill="#3a4553"/>
+  <rect x="220" y="66" width="340" height="12" rx="6" fill="#2a333e"/>
+  <rect x="48" y="112" width="544" height="28" rx="14" fill="#24303a"/>
+  <rect x="62" y="120" width="64" height="12" rx="6" fill="#5ee6a8"/>
+  <rect x="138" y="120" width="90" height="12" rx="6" fill="#3a4553"/>
+  <rect x="240" y="120" width="150" height="12" rx="6" fill="#2f3a46"/>
+  <rect x="402" y="120" width="60" height="12" rx="6" fill="#2f3a46"/>
+  <rect x="474" y="120" width="50" height="12" rx="6" fill="#2f3a46"/>
+  <rect x="48" y="160" width="544" height="72" rx="10" fill="#1b2229" stroke="#2a323c"/>
+  <rect x="66" y="176" width="300" height="10" rx="5" fill="#3a4553"/>
+  <rect x="66" y="196" width="420" height="10" rx="5" fill="#2a333e"/>
+  <rect x="66" y="212" width="240" height="10" rx="5" fill="#2a333e"/>
+  <rect x="48" y="246" width="544" height="16" rx="8" fill="#1e242c"/>
+  <rect x="62" y="250" width="180" height="8" rx="4" fill="#2f3a46"/>
+  <text x="48" y="290" fill="#5c6b7a" font-family="monospace" font-size="11">/freehand · bash only · [harness] meter</text>
+</svg>
