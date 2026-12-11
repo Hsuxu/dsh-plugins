@@ -7,9 +7,24 @@
 追加一行 `[harness]` 读数（上下文、token、成本、耗时）。`/freehand` 负责开关，
 「设置 → FreeHand」负责配置。
 
-理念来自微软 [FreeHand](https://github.com/microsoft/FreeHand) 与论文
-[Freehand: The Bitter Lesson Comes to Agent Harnesses](https://arxiv.org/abs/2612.02442)：
-harness 应尽量少替模型做决定——预设流程帮助弱模型，却拖住前沿模型。
+## 来源与致谢
+
+本包是针对 DSH 的独立改编，不是微软 FreeHand 的移植。
+
+- **原始 harness** — [microsoft/FreeHand](https://github.com/microsoft/FreeHand)：
+  单个 `bash` 工具、约 200 词的运行说明、由模型自己编辑的 transcript、每轮读取的读数表；
+  以 `freehand-ai` 发布在 PyPI，支持 macOS 与 Linux。
+- **论文** — 《Freehand: The Bitter Lesson Comes to Agent Harnesses》
+  （[arXiv:2612.02442](https://arxiv.org/abs/2612.02442)，Microsoft Research 与多所高校，
+  2026 年 12 月）。核心论点：harness 在看到任务之前就固定的决定——提示词脚手架、工具集、
+  压缩阈值——帮助弱模型、却拖住前沿模型。论文报告在 11 个设置上相对各模型的一方 harness
+  平均 +5.1 分、成本低 45%，但在较低档模型上会退步。
+- **本包复用** — 提示词的立场与措辞（改编自 `src/freehand/prompt.md`）、单一 `bash` 工具、
+  每轮读数行。
+- **DSH 无法复用** — DSH 没有改写持久历史的公开 API，模型不能编辑自己的 transcript；
+  自动压缩是部署级配置；权限仍由 DSH 管理。提示词如实说明这些限制，不做做不到的承诺。
+- **署名** — FreeHand 是微软的项目；本包与微软无隶属或背书关系。未复制 FreeHand 源码，
+  仅改编了提示词措辞，并标注了上述差异。
 
 ## 功能
 
